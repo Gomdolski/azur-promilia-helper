@@ -178,6 +178,13 @@ footer p { margin: 4px 0; }
 .goal .sub { grid-column: 1 / -1; font-size: 13px; color: var(--muted); }
 .prog-done { color: var(--good); font-weight: 700; }
 .shiny { color: var(--warn); font-weight: 700; }
+.kmark { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; width: 30px; height: 30px; font-size: 15px; line-height: 1; color: var(--muted); padding: 0; }
+.kmark[aria-pressed="true"] { background: var(--good); border-color: var(--good); color: #fff; }
+.kmark.miss[aria-pressed="true"] { background: var(--bad); border-color: var(--bad); }
+tr.owned-k td { opacity: .55; }
+.kown { color: var(--muted); text-decoration: line-through; }
+.bulk { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.bulk input[type=text] { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 7px 11px; width: 100%; max-width: 300px; }
 </style>
 </head>
 <body>
@@ -229,6 +236,38 @@ const LS = {
 };
 let OWNED = new Set(LS.get("owned", []));
 const saveOwned = () => LS.set("owned", [...OWNED]);
+// 내 키보: 두 가지 표시 방식. have = 가진 것에 표시, miss = 없는 것에만 표시(나머지는 가진 걸로 봄).
+let KMODE = LS.get("kibo-mode", "have"), KMARK = new Set(LS.get("kibo-marks", []));
+const hasKibo = (id) => KMODE === "have" ? KMARK.has(id) : !KMARK.has(id);
+const ownedKiboCount = () => G.kibo.filter((k) => hasKibo(k.id)).length;
+function saveKibo() { LS.set("kibo-mode", KMODE); LS.set("kibo-marks", [...KMARK]); }
+function setKiboOwned(id, own, chain = LS.get("kibo-chain", true)) {
+  if (KMODE === "have") own ? KMARK.add(id) : KMARK.delete(id); else own ? KMARK.delete(id) : KMARK.add(id);
+  if (own && chain) { const seen = new Set([id]); let k = KB.get(id); while (k && k.from && !seen.has(k.from)) { seen.add(k.from); setKiboOwned(k.from, true, false); k = KB.get(k.from); } }
+}
+function setKiboMode(m) {
+  if (m === KMODE) return;
+  if (m === "miss" && KMARK.size === 0) KMARK = new Set(G.kibo.filter((k) => k.suf).map((k) => k.id)); // 처음이면 전부 가진 걸로, 이색·특수 개체만 없는 걸로 시작
+  else KMARK = new Set(G.kibo.map((k) => k.id).filter((id) => !KMARK.has(id))); // 가진 상태는 그대로 두고 표시만 뒤집기
+  KMODE = m; saveKibo();
+}
+function kiboChanged() {
+  saveKibo();
+  if (!$("#v-kibo").hidden) drawKibo();
+  if (!$("#v-map").hidden && MAPDATA) { drawKiboSpots(); drawGoals(); }
+  for (const b of document.querySelectorAll("[data-kmark]")) b.setAttribute("aria-pressed", KMODE === "have" ? hasKibo(b.dataset.kmark) : !hasKibo(b.dataset.kmark));
+}
+const kmarkBtn = (id) => `<button type="button" class="kmark${KMODE === "miss" ? " miss" : ""}" data-kmark="${id}" aria-pressed="${KMODE === "have" ? hasKibo(id) : !hasKibo(id)}" title="${KMODE === "have" ? "가진 키보 표시" : "없는 키보 표시"}" aria-label="${KMODE === "have" ? "가진 키보 표시" : "없는 키보 표시"}">${KMODE === "have" ? "✓" : "✕"}</button>`;
+// "1-45, 50, 11A" → 키보 id 목록 (숫자만 쓰면 이색·특수 개체는 빠짐)
+function parseKiboRange(text) {
+  const ids = new Set();
+  for (const tok of String(text).toUpperCase().split(/[\s,]+/).filter(Boolean)) {
+    let m;
+    if ((m = tok.match(/^(\d+)\s*[-~]\s*(\d+)$/))) { const [a, b] = [+m[1], +m[2]].sort((x, y) => x - y); for (const k of G.kibo) if (!k.suf && k.no >= a && k.no <= b) ids.add(k.id); }
+    else if ((m = tok.match(/^(\d+)([A-Z]?)$/))) { for (const k of G.kibo) if (k.no === +m[1] && (k.suf || "") === m[2]) ids.add(k.id); }
+  }
+  return [...ids];
+}
 
 // ---------- small render helpers ----------
 const elName = (e) => N.elements[String(e)] || "?";
@@ -294,6 +333,8 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawe
 document.addEventListener("click", (e) => {
   const own = e.target.closest("[data-own]");
   if (own) { e.stopPropagation(); toggleOwn(own.dataset.own); return; }
+  const km = e.target.closest("[data-kmark]");
+  if (km) { e.stopPropagation(); const id = km.dataset.kmark; setKiboOwned(id, !hasKibo(id)); kiboChanged(); return; }
   const c = e.target.closest("[data-char]"); if (c) { showChar(c.dataset.char); return; }
   const k = e.target.closest("[data-kibo]"); if (k) { showKibo(k.dataset.kibo); return; }
   if (e.target.closest(".close")) closeDrawer();
@@ -354,7 +395,7 @@ function showKibo(id) {
   if (k.boss) ways.push("보스 처치 후 스타링크");
   if (partnerOf.length) ways.push("캐릭터 인연");
   openDrawer(`
-    <div class="head"><h2>${esc(kiboName(k))}</h2><button class="btn small close" type="button">닫기</button></div>
+    <div class="head"><h2>${esc(kiboName(k))}</h2>${kmarkBtn(id)}<button class="btn small close" type="button">닫기</button></div>
     ${k.ko ? "" : `<p class="small muted" style="margin:0">한국어 이름을 아직 확인하지 못해 일본어 이름으로 보여요.</p>`}
     <dl>
       <dt>도감 번호</dt><dd class="mono">No.${k.no ?? "-"}${esc(k.suf)}</dd>
@@ -424,7 +465,7 @@ function drawChars() {
 }
 document.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.matches(".card[data-char]")) { e.preventDefault(); showChar(e.target.dataset.char); } });
 
-const KF = { el: "all", stage: "all", work: "all", way: "all", sort: "no", q: "" };
+const KF = { el: "all", stage: "all", work: "all", way: "all", sort: "no", own: "all", q: "" };
 RENDER.kibo = () => {
   const v = $("#v-kibo");
   if (!rendered.kibo) {
@@ -437,9 +478,21 @@ RENDER.kibo = () => {
         <div class="row"><span class="lbl">단계</span><div class="seg" data-f="stage"></div></div>
         <div class="row"><span class="lbl">농장</span><div class="seg" data-f="work"></div></div>
         <div class="row"><span class="lbl">얻는 법</span><div class="seg" data-f="way"></div></div>
+        <div class="row"><span class="lbl">보유</span><div class="seg" data-f="own"></div></div>
         <div class="row"><span class="lbl">정렬</span><div class="seg" data-f="sort"></div></div>
       </div>
-      <div class="panel tablewrap" style="padding:0 8px"><table class="list"><thead><tr><th>No.</th><th>이름</th><th>속성</th><th>단계</th><th>농장 작업</th><th>반짝</th><th>추천</th></tr></thead><tbody id="klist"></tbody></table></div>
+      <details class="sec" id="kBulk"><summary>내 키보 표시하기 <span class="muted small" id="kCount"></span></summary>
+        <div class="bulk">
+          <p class="small muted" style="margin:0">한 번 표시해 두면 ‘보유’ 거르기와 지도 탭의 ‘아직 없는 키보’에 쓰여요(이 브라우저에만 저장). 거의 다 모았다면 ‘없는 것만 표시’가 빨라요.</p>
+          <div class="row"><span class="lbl">표시 방식</span><div class="seg" id="kMode"><button type="button" data-v="have">가진 것에 ✓</button><button type="button" data-v="miss">없는 것에만 ✕</button></div></div>
+          <p class="small muted" style="margin:0" id="kModeHelp"></p>
+          <div class="row"><input type="text" id="kRange" placeholder="도감 번호: 1-45, 50, 11A" aria-label="도감 번호로 한 번에 표시"><button class="btn small" type="button" data-bulk="own">가진 걸로</button><button class="btn small" type="button" data-bulk="miss">없는 걸로</button></div>
+          <p class="small muted" style="margin:0">숫자만 쓰면 이색·특수 개체(번호 뒤 A·B)는 빠져요. 따로 넣으려면 11A처럼 적어요.</p>
+          <label class="small"><input type="checkbox" id="kChain"> 가진 걸로 표시하면 앞 성장 단계도 같이 가진 걸로</label>
+          <div class="row"><button class="btn small" type="button" data-bulk="allown">전부 가진 걸로</button><button class="btn small" type="button" data-bulk="allmiss">전부 없는 걸로</button></div>
+        </div>
+      </details>
+      <div class="panel tablewrap" style="padding:0 8px"><table class="list"><thead><tr><th id="kMarkHead">보유</th><th>No.</th><th>이름</th><th>속성</th><th>단계</th><th>농장 작업</th><th>반짝</th><th>추천</th></tr></thead><tbody id="klist"></tbody></table></div>
       <p class="src">한국어 이름: 나무위키 키보 문서 · 게임 데이터: <a href="https://github.com/X-Zero-L/AzurPromiliaData" target="_blank" rel="noopener">AzurPromiliaData</a> (일본·중국 클라이언트 ${esc(G.at)} 기준)</p>`;
     const opts = {
       el: [["all", "전체"], ...Object.entries(N.elements).filter(([k]) => k !== "0")],
@@ -447,6 +500,7 @@ RENDER.kibo = () => {
       work: [["all", "전체"], ...Object.entries(N.works)],
       way: [["all", "전체"], ["wild", "필드에서 잡기"], ["egg", "알"], ["boss", "보스"], ["odd", "이색 있음"], ["rec", "추천 키보만"]],
       sort: [["no", "도감 번호순"], ["shiny", "반짝 확률 높은 순"]],
+      own: [["all", "전체"], ["yes", "가진 것"], ["no", "아직 없는 것"]],
     };
     for (const seg of v.querySelectorAll(".seg[data-f]")) {
       const f = seg.dataset.f;
@@ -454,6 +508,18 @@ RENDER.kibo = () => {
       seg.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; KF[f] = b.dataset.v; for (const x of seg.children) x.setAttribute("aria-pressed", x === b); drawKibo(); });
     }
     $("#kq").addEventListener("input", (e) => { KF.q = e.target.value.trim(); drawKibo(); });
+    $("#kChain").checked = LS.get("kibo-chain", true);
+    $("#kChain").addEventListener("change", (e) => LS.set("kibo-chain", e.target.checked));
+    $("#kMode").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; setKiboMode(b.dataset.v); kiboChanged(); });
+    $("#kBulk").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-bulk]"); if (!b) return;
+      const act = b.dataset.bulk;
+      if (act === "allown" || act === "allmiss") { if (!confirm(act === "allown" ? "키보 전부를 가진 걸로 표시할까요?" : "키보 전부를 없는 걸로 표시할까요?")) return; KMARK = new Set((KMODE === "have") === (act === "allown") ? G.kibo.map((k) => k.id) : []); kiboChanged(); return; }
+      const ids = parseKiboRange($("#kRange").value);
+      if (!ids.length) { $("#kRange").focus(); return; }
+      for (const id of ids) setKiboOwned(id, act === "own");
+      $("#kRange").value = ""; kiboChanged();
+    });
     $("#klist").addEventListener("click", (e) => { const tr = e.target.closest("tr[data-id]"); if (tr && !e.target.closest("button")) showKibo(tr.dataset.id); });
   }
   drawKibo();
@@ -467,10 +533,15 @@ function drawKibo() {
     (KF.work === "all" || k.works.some(([w]) => String(w) === KF.work)) &&
     (KF.way === "all" || (KF.way === "egg" && k.egg) || (KF.way === "boss" && k.boss) || (KF.way === "rec" && REC_COUNT.get(k.ko)) ||
       (KF.way === "wild" && k.areas && k.areas.length) || (KF.way === "odd" && k.rate && k.rate.d[0])) &&
+    (KF.own === "all" || (KF.own === "yes") === hasKibo(k.id)) &&
     (!q || [k.ko, k.ja, k.zh, String(k.no)].some((n) => n && String(n).toLowerCase().includes(q))));
   if (KF.sort === "shiny") list.sort((a, b) => shinyPm(b) - shinyPm(a) || (a.no || 0) - (b.no || 0));
+  for (const b of $("#kMode").children) b.setAttribute("aria-pressed", b.dataset.v === KMODE);
+  $("#kModeHelp").textContent = KMODE === "have" ? "지금: 가진 키보에 ✓를 눌러요. 표시 안 한 키보는 없는 걸로 봐요." : "지금: 없는 키보에만 ✕를 눌러요. 표시 안 한 키보는 가진 걸로 봐요.";
+  $("#kCount").textContent = `· 가진 키보 ${ownedKiboCount()}/${G.kibo.length}`;
   $("#klist").innerHTML = list.length ? list.map((k) => `
-    <tr class="click" data-id="${k.id}" tabindex="0">
+    <tr class="click${KF.own === "all" && hasKibo(k.id) ? " owned-k" : ""}" data-id="${k.id}" tabindex="0">
+      <td>${kmarkBtn(k.id)}</td>
       <td class="mono muted">${k.no ?? "-"}${esc(k.suf)}</td>
       <td><b>${esc(kiboName(k))}</b>${k.ko ? "" : ` <span class="muted small">(일본어)</span>`}</td>
       <td><span class="row">${elChipList(k.el)}</span></td>
@@ -478,7 +549,7 @@ function drawKibo() {
       <td class="small">${k.works.map(([w]) => esc(N.works[String(w)] || w)).join(", ") || "-"}</td>
       <td class="small mono">${k.rate ? pct(shinyPm(k)) : ""}</td>
       <td class="small">${REC_COUNT.get(k.ko) ? `<span class="tag">${REC_COUNT.get(k.ko)}명</span>` : ""}</td>
-    </tr>`).join("") : `<tr><td colspan="7" class="empty">조건에 맞는 키보가 없어요.</td></tr>`;
+    </tr>`).join("") : `<tr><td colspan="8" class="empty">조건에 맞는 키보가 없어요.</td></tr>`;
 }
 document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches("tr[data-id]")) showKibo(e.target.dataset.id); });
 
@@ -498,7 +569,7 @@ const MAP_CATS = [
   ["boss1", "강적 보스", "#e0412f"], ["boss2", "정예 보스", "#ff8a65"], ["shop", "상인", "#4f7df0"], ["portal", "지역 이동", "#9aa3b5"],
 ];
 const MAP_ON_DEFAULT = ["star_node", "chest", "wumi", "astraxiom", "kibo_puzzle", "boss1", "boss2"];
-const MS = { plane: "100000", on: new Set(LS.get("map-layers", MAP_ON_DEFAULT)), hideFound: false, kibo: null };
+const MS = { plane: "100000", on: new Set(LS.get("map-layers", MAP_ON_DEFAULT)), hideFound: false, kibo: null, missing: false };
 let FOUND = new Set(LS.get("found", []));
 let MAPDATA = null, LMAP = null, LTILES = null, LLAYER = null, LKIBO = null;
 function loadLeaflet() {
@@ -523,6 +594,7 @@ RENDER.map = async () => {
         <div class="row"><span class="lbl">지도</span><div class="seg" id="mPlane"></div></div>
         <div class="row" style="align-items:flex-start"><span class="lbl">표시</span><div class="layers" id="mLayers"></div></div>
         <div class="row"><span class="lbl">키보</span><input type="search" id="mKibo" list="mKiboList" placeholder="키보 이름으로 자리 찾기" aria-label="키보 위치 찾기"><datalist id="mKiboList"></datalist><button class="btn small" type="button" id="mKiboClear">지우기</button></div>
+        <div class="row"><label class="small"><input type="checkbox" id="mMissing"> 아직 없는 키보 자리 모두 보기 <span class="muted">(키보 탭에서 표시한 기준)</span></label></div>
         <div class="row"><label class="small"><input type="checkbox" id="mHide"> 찾음 표시한 건 숨기기</label><span class="muted small" id="mInfo"></span></div>
       </div>
       <div id="mapbox"><p class="empty">지도를 불러오는 중…</p></div>
@@ -532,6 +604,8 @@ RENDER.map = async () => {
     $("#mPlane").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; MS.plane = b.dataset.v; history.replaceState(null, "", "#map/" + MS.plane + (MS.kibo ? "/k" + MS.kibo : "")); drawMap(true); });
     $("#mLayers").addEventListener("change", (e) => { const c = e.target.dataset.cat; if (!c) return; e.target.checked ? MS.on.add(c) : MS.on.delete(c); LS.set("map-layers", [...MS.on]); drawMarkers(); });
     $("#mHide").addEventListener("change", (e) => { MS.hideFound = e.target.checked; drawMarkers(); });
+    $("#mMissing").addEventListener("change", (e) => { MS.missing = e.target.checked; drawKiboSpots(); });
+    $("#mGoals").addEventListener("click", (e) => { const b = e.target.closest("[data-kall]"); if (!b) return; const g = MAPDATA.goals[b.dataset.kall]; for (const id of [...g.kibo, ...g.special]) if (KB.get(id)) setKiboOwned(id, true); kiboChanged(); });
     $("#mKiboList").innerHTML = G.kibo.filter((k) => k.ko && k.areas && k.areas.length).map((k) => `<option value="${esc(k.ko)}">`).join("");
     $("#mKibo").addEventListener("change", (e) => { const k = KB_BY_KO.get(e.target.value.trim()); if (!k) return; MS.kibo = k.id; const p = k.areas.map(planeOfRegion).find(Boolean); const vp = MAPDATA && MAPDATA.kibo[MS.plane] && MAPDATA.kibo[MS.plane][k.id] ? MS.plane : (p || MS.plane); if (vp !== MS.plane) { MS.plane = vp; drawMap(true); } else drawKiboSpots(true); history.replaceState(null, "", `#map/${MS.plane}/k${k.id}`); });
     $("#mKiboClear").addEventListener("click", () => { MS.kibo = null; $("#mKibo").value = ""; drawKiboSpots(); history.replaceState(null, "", "#map/" + MS.plane); });
@@ -546,6 +620,8 @@ RENDER.map = async () => {
       ev.popup.getElement().addEventListener("click", (e) => {
         const f = e.target.closest("[data-found]");
         if (f) { const key = f.dataset.found; FOUND.has(key) ? FOUND.delete(key) : FOUND.add(key); LS.set("found", [...FOUND]); LMAP.closePopup(); drawMarkers(); drawGoals(); return; }
+        const ko = e.target.closest("[data-kown]");
+        if (ko) { setKiboOwned(ko.dataset.kown, true); LMAP.closePopup(); kiboChanged(); return; }
         const k = e.target.closest("[data-kibo]"); if (k) showKibo(k.dataset.kibo);
       });
     });
@@ -606,6 +682,14 @@ function drawMarkers() {
 function drawKiboSpots(fit) {
   if (LKIBO) LKIBO.remove();
   LKIBO = L.layerGroup().addTo(LMAP);
+  if (MS.missing) {
+    const all = MAPDATA.kibo[MS.plane] || {}; let n = 0, kinds = 0;
+    for (const [id, pts] of Object.entries(all)) {
+      const mk = KB.get(id); if (!mk || hasKibo(id) || id === MS.kibo) continue; kinds++;
+      for (const [u, v] of pts) { n++; L.circleMarker(ll([u, v]), { radius: 5, color: "#111", weight: 1.5, fillColor: "#b14cff", fillOpacity: .95 }).bindPopup(() => `<b>${esc(kiboName(mk))}</b> ${elChipList(mk.el)}<br><span class="muted">아직 없는 키보</span><br><button type="button" class="linkish" data-kibo="${id}">키보 정보</button> · <button type="button" class="linkish" data-kown="${id}">잡았어요</button>`).addTo(LKIBO); }
+    }
+    if (!MS.kibo) { $("#mInfo").textContent = `아직 없는 키보 ${kinds}종, 자리 ${n}곳 (보라색 점)`; return; }
+  }
   if (!MS.kibo) return;
   const k = KB.get(MS.kibo); if (!k) return;
   const pts = (MAPDATA.kibo[MS.plane] || {})[k.id] || [];
@@ -620,7 +704,8 @@ function drawGoals() {
   if (!regs.length) { box.innerHTML = ""; return; }
   const found = (cat, rid) => { const all = ((MAPDATA.objs[MS.plane] || {})[cat] || []).filter((o) => String(o[3]) === String(rid)); return [all.filter((o) => FOUND.has(`${MS.plane}:${o[0]}`)).length, all.length]; };
   const prog = (cat, rid) => { const [a, b] = found(cat, rid); return b ? `<span class="${a === b ? "prog-done" : ""}">${a}/${b}</span>` : "-"; };
-  const kList = (ids) => ids.map((id) => KB.get(id)).filter(Boolean).map(kiboLink).join(", ");
+  const kList = (ids) => ids.map((id) => KB.get(id)).filter(Boolean).sort((a, b) => hasKibo(a.id) - hasKibo(b.id)).map((k) => hasKibo(k.id) ? `<span class="kown">${kiboLink(k)}</span>` : kiboLink(k)).join(", ");
+  const kProg = (ids) => { const l = ids.filter((id) => KB.get(id)); const a = l.filter(hasKibo).length; return `<span class="${a === l.length ? "prog-done" : ""}">${a}/${l.length}</span>`; };
   const lv = MAPDATA.levels[MS.plane] || [];
   box.innerHTML = `
     ${lv.length ? `<div class="panel"><h3>${esc(N.planes[MS.plane])} 탐색 레벨 보상</h3><p class="small muted" style="margin:0 0 8px">탐색 목표를 채우면 경험치가 쌓여 이 지도의 탐색 레벨이 올라요. 레벨에 따라 열리는 기능:</p><div class="kv">${lv.map(([l, t]) => `<span class="chip">Lv.${l} ${esc(t)}</span>`).join("")}</div></div>` : ""}
@@ -637,8 +722,9 @@ function drawGoals() {
         ${g.elite ? `<div class="goal"><span>정예 도전</span><span class="n">${g.elite}번</span></div>` : ""}
         ${g.build && g.build.length ? `<div class="goal"><span>시설 짓기</span><span class="n">${g.build.length}</span><span class="sub">${esc(g.build.join(", "))}</span></div>` : ""}
         ${g.boss && g.boss.length ? `<div class="goal"><span>강적 도전</span><span class="n">${g.boss.length}</span><span class="sub">${g.boss.map((id) => KB.get(id) ? kiboLink(KB.get(id)) : esc(id)).join(", ")}</span></div>` : ""}
-        ${g.kibo && g.kibo.length ? `<div class="goal"><span>스타링크할 키보</span><span class="n">${g.kibo.length}종</span><span class="sub">${kList(g.kibo)}</span></div>` : ""}
-        ${g.special && g.special.length ? `<div class="goal"><span>특별 키보 스타링크</span><span class="n">${g.special.length}</span><span class="sub">${kList(g.special)}</span></div>` : ""}
+        ${g.kibo && g.kibo.length ? `<div class="goal"><span>스타링크할 키보 <span class="muted small">(가진 것/전체)</span></span><span class="n">${kProg(g.kibo)}</span><span class="sub">${kList(g.kibo)}</span></div>` : ""}
+        ${g.special && g.special.length ? `<div class="goal"><span>특별 키보 스타링크</span><span class="n">${kProg(g.special)}</span><span class="sub">${kList(g.special)}</span></div>` : ""}
+        ${g.kibo && g.kibo.length ? `<div class="row" style="margin-top:8px"><button class="btn small" type="button" data-kall="${r.id}">이 지역 키보 다 잡음</button></div>` : ""}
       </div>`; }).join("")}</div>
     <p class="src">탐색 목표 목록은 중국판 데이터의 탐색 표(explore) 기준이고, 찾은 개수는 지도에서 ‘찾음 표시’를 한 것만 세요. 게임 안 숫자와 조금 다를 수 있어요.</p>`;
 }
