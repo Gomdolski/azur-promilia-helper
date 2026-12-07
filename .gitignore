@@ -1,0 +1,4 @@
+build/src/raw/
+out/
+.DS_Store
+.claude/

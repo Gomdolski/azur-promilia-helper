@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>아주르 프로밀리아 도우미</title>
+<meta name="description" content="아주르 프로밀리아 한국 서버용 비공식 도우미: 캐릭터·키보 도감, 티어표, 파티 추천, 숙제 체크, 이벤트·픽업 일정, 쿠폰, 초보 가이드">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<script>(() => { let t = ""; try { t = localStorage.getItem("azp-theme") || ""; } catch (e) {} if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; })();</script>
+<style>
+/* Layout: sticky header with tabs, one column (max 1100px), detail drawer on the right (bottom sheet on phones). */
+:root {
+  --bg: #f3f1ea; --surface: #fffdf8; --sunk: #ebe7dc; --ink: #1d2433; --muted: #5d6474; --line: #d9d3c4;
+  --accent: #2a5bb8; --accent-ink: #fff; --accent-soft: #e1e9f8; --star: #b8860b; --el-ink: #fff;
+  --good: #2e8555; --good-soft: #dcefe3; --warn: #b5741c; --warn-soft: #f6e8d1; --bad: #b8433a; --bad-soft: #f5dedb;
+  --e0: #7c8290; --e1: #d2493a; --e2: #2a9673; --e3: #a3702b; --e4: #4f9131; --e5: #2b9cc0; --e6: #2f68cc; --e7: #8650d0; --e8: #c08f12; --e9: #694a92;
+  --font-display: "Gowun Batang", "IBM Plex Sans KR", serif;
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --r: 12px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1420; --surface: #171e2d; --sunk: #1e2738; --ink: #e8ebf2; --muted: #9aa3b5; --line: #2b3549;
+  --accent: #7aa5ff; --accent-ink: #0d1424; --accent-soft: #1f2d4d; --star: #f0c75e; --el-ink: #10131a;
+  --good: #57c48a; --good-soft: #173526; --warn: #e6b05a; --warn-soft: #3a2d15; --bad: #f08174; --bad-soft: #3e1f1c;
+  --e0: #9ba1ad; --e1: #f07462; --e2: #4ec79d; --e3: #d6a15a; --e4: #84c75c; --e5: #5cc6e6; --e6: #6c9ff2; --e7: #b48af2; --e8: #f0c44a; --e9: #a585d6;
+  color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0f1420; --surface: #171e2d; --sunk: #1e2738; --ink: #e8ebf2; --muted: #9aa3b5; --line: #2b3549;
+  --accent: #7aa5ff; --accent-ink: #0d1424; --accent-soft: #1f2d4d; --star: #f0c75e; --el-ink: #10131a;
+  --good: #57c48a; --good-soft: #173526; --warn: #e6b05a; --warn-soft: #3a2d15; --bad: #f08174; --bad-soft: #3e1f1c;
+  --e0: #9ba1ad; --e1: #f07462; --e2: #4ec79d; --e3: #d6a15a; --e4: #84c75c; --e5: #5cc6e6; --e6: #6c9ff2; --e7: #b48af2; --e8: #f0c44a; --e9: #a585d6;
+  color-scheme: dark;
+}
+:root[data-theme="light"] { color-scheme: light; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.6; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wrap { max-width: 1100px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+header.bar { position: sticky; top: 0; z-index: 5; background: var(--surface); border-bottom: 1px solid var(--line); padding-top: env(safe-area-inset-top); }
+.bar .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-top: 12px; }
+.brand { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.brand h1 { font-family: var(--font-display); font-size: 22px; margin: 0; letter-spacing: -0.01em; }
+.brand .sub { color: var(--muted); font-size: 12px; }
+.bar .tools { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+nav.tabs { flex-basis: 100%; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+nav.tabs::-webkit-scrollbar { display: none; }
+nav.tabs a { flex: 0 0 auto; padding: 9px 13px 10px; text-decoration: none; color: var(--muted); font-weight: 500; border-bottom: 3px solid transparent; white-space: nowrap; }
+nav.tabs a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--accent); }
+main { padding-block: 20px 56px; }
+section.view { display: flex; flex-direction: column; gap: 16px; }
+section.view[hidden] { display: none; }
+h2 { font-family: var(--font-display); font-size: 23px; margin: 0; }
+h3 { font-size: 16px; margin: 0; }
+.lead { color: var(--muted); margin: 2px 0 0; max-width: 70ch; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; min-width: 0; }
+.panel > h3 { margin-bottom: 10px; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.mono { font-family: var(--font-mono); }
+input[type=search] { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; width: 100%; max-width: 360px; }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 9px; padding: 6px 12px; font-weight: 500; }
+.btn:hover { border-color: var(--accent); }
+.btn.small { padding: 3px 9px; font-size: 13px; }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.seg button { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 3px 11px; font-size: 13px; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.filters { display: flex; flex-direction: column; gap: 10px; }
+.filters .lbl { font-size: 12px; color: var(--muted); min-width: 48px; }
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 9px; border-radius: 999px; font-size: 12px; background: var(--sunk); white-space: nowrap; }
+.el { color: var(--el-ink); font-weight: 500; }
+.el[data-e="0"] { background: var(--e0); } .el[data-e="1"] { background: var(--e1); } .el[data-e="2"] { background: var(--e2); } .el[data-e="3"] { background: var(--e3); } .el[data-e="4"] { background: var(--e4); }
+.el[data-e="5"] { background: var(--e5); } .el[data-e="6"] { background: var(--e6); } .el[data-e="7"] { background: var(--e7); } .el[data-e="8"] { background: var(--e8); } .el[data-e="9"] { background: var(--e9); }
+.el.sub { background: transparent !important; color: var(--ink) !important; box-shadow: inset 0 0 0 1.5px currentColor; }
+.el.sub[data-e="1"] { color: var(--e1) !important; } .el.sub[data-e="2"] { color: var(--e2) !important; } .el.sub[data-e="3"] { color: var(--e3) !important; } .el.sub[data-e="4"] { color: var(--e4) !important; }
+.el.sub[data-e="5"] { color: var(--e5) !important; } .el.sub[data-e="6"] { color: var(--e6) !important; } .el.sub[data-e="7"] { color: var(--e7) !important; } .el.sub[data-e="8"] { color: var(--e8) !important; } .el.sub[data-e="9"] { color: var(--e9) !important; }
+.stars { color: var(--star); letter-spacing: -1px; font-size: 13px; }
+.tag { display: inline-block; padding: 0 7px; border-radius: 6px; font-size: 12px; background: var(--accent-soft); color: var(--accent); font-weight: 500; }
+.tag.warn { background: var(--warn-soft); color: var(--warn); } .tag.good { background: var(--good-soft); color: var(--good); } .tag.bad { background: var(--bad-soft); color: var(--bad); }
+.rank { display: inline-grid; place-items: center; min-width: 30px; height: 24px; padding: 0 6px; border-radius: 7px; font-weight: 700; font-size: 13px; background: var(--sunk); }
+.rank[data-r="SS"] { background: #c0392b; color: #fff; } .rank[data-r="S"] { background: #d9822b; color: #fff; } .rank[data-r="A"] { background: #c9a227; color: #1d1d1d; }
+.rank[data-r="B"] { background: #3f8f5b; color: #fff; } .rank[data-r="C"] { background: #4a73c4; color: #fff; } .rank[data-r="D"] { background: #7b7f8c; color: #fff; }
+/* cards */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.card { text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px; display: flex; flex-direction: column; gap: 6px; position: relative; }
+.card:hover { border-color: var(--accent); }
+.card .nm { font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 6px; }
+.card .own { position: absolute; top: 8px; right: 8px; }
+.ownbtn { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; width: 30px; height: 30px; font-size: 15px; line-height: 1; color: var(--muted); }
+.ownbtn[aria-pressed="true"] { background: var(--good); border-color: var(--good); color: #fff; }
+.avatar { width: 34px; height: 34px; border-radius: 50%; display: inline-grid; place-items: center; font-weight: 700; font-size: 14px; flex: 0 0 auto; }
+/* list table */
+table.list { width: 100%; border-collapse: collapse; }
+table.list th, table.list td { padding: 8px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+table.list th { font-size: 12px; color: var(--muted); font-weight: 500; position: sticky; top: 0; background: var(--surface); }
+table.list tr.click { cursor: pointer; }
+table.list tr.click:hover td { background: var(--sunk); }
+.tablewrap { overflow-x: auto; }
+/* drawer */
+.drawer-bg { position: fixed; inset: 0; background: rgba(8, 12, 20, .45); z-index: 20; }
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(460px, 100vw); background: var(--surface); border-left: 1px solid var(--line); z-index: 21; overflow-y: auto; padding: 18px 18px calc(28px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; }
+.drawer[hidden], .drawer-bg[hidden] { display: none; }
+.drawer .head { display: flex; align-items: flex-start; gap: 10px; }
+.drawer .head h2 { flex: 1; }
+.drawer dl { display: grid; grid-template-columns: 88px 1fr; gap: 6px 12px; margin: 0; }
+.drawer dt { color: var(--muted); font-size: 13px; }
+.drawer dd { margin: 0; }
+.linkish { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; text-underline-offset: 2px; text-align: left; }
+@media (max-width: 640px) {
+  .drawer { top: auto; left: 0; width: 100vw; max-height: 86vh; border-left: 0; border-top: 1px solid var(--line); border-radius: 16px 16px 0 0; }
+}
+/* tier */
+.tierrow { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.tierrow:last-child { border-bottom: 0; }
+.tiercell { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 8px; }
+.tiercard { display: flex; gap: 10px; align-items: flex-start; padding: 8px; border-radius: 10px; background: var(--sunk); text-align: left; border: 1px solid transparent; }
+.tiercard:hover { border-color: var(--accent); }
+.tiercard p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+/* party */
+.team { display: flex; flex-direction: column; gap: 8px; }
+.members { display: flex; flex-wrap: wrap; gap: 6px; }
+.member { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 4px; border-radius: 999px; background: var(--sunk); border: 1px solid transparent; }
+.member:hover { border-color: var(--accent); }
+.member.missing { opacity: .5; border-style: dashed; border-color: var(--line); }
+.member .avatar { width: 26px; height: 26px; font-size: 12px; }
+/* todo */
+.check { display: flex; gap: 10px; align-items: flex-start; padding: 8px 4px; border-bottom: 1px solid var(--line); }
+.check:last-child { border-bottom: 0; }
+.check input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--good); flex: 0 0 auto; }
+.check.done .t { text-decoration: line-through; color: var(--muted); }
+.check .m { font-size: 13px; color: var(--muted); }
+.bar-prog { height: 8px; background: var(--sunk); border-radius: 99px; overflow: hidden; }
+.bar-prog > i { display: block; height: 100%; background: var(--good); border-radius: 99px; }
+/* events */
+.ev { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.ev:last-child { border-bottom: 0; }
+.ev .when { text-align: right; font-size: 13px; color: var(--muted); white-space: nowrap; }
+.ev .desc { grid-column: 1 / -1; font-size: 14px; }
+.ev.ended { opacity: .55; }
+.dday { font-family: var(--font-mono); font-weight: 500; }
+.notice { border-radius: var(--r); padding: 12px 14px; background: var(--accent-soft); display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.notice[hidden] { display: none; }
+.code { font-family: var(--font-mono); font-size: 15px; padding: 4px 10px; background: var(--sunk); border-radius: 8px; }
+details.sec { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 16px; }
+details.sec summary { cursor: pointer; font-weight: 700; font-size: 16px; }
+details.sec ul { margin: 10px 0 6px; padding-left: 20px; }
+details.sec li { margin: 4px 0; }
+.src { font-size: 12px; color: var(--muted); }
+.src a { color: var(--muted); }
+footer { border-top: 1px solid var(--line); padding-block: 20px 40px; color: var(--muted); font-size: 13px; }
+footer p { margin: 4px 0; }
+.chain { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.chain .cur { font-weight: 700; }
+.kv { display: flex; flex-wrap: wrap; gap: 6px; }
+.empty { color: var(--muted); padding: 20px 0; text-align: center; }
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="wrap">
+    <div class="brand"><h1>아주르 프로밀리아 도우미</h1><span class="sub">한국 서버 · 비공식</span></div>
+    <div class="tools"><button class="btn small" id="themeBtn" type="button">테마</button></div>
+    <nav class="tabs" id="tabs" aria-label="메뉴">
+      <a href="#home">오늘</a><a href="#chars">캐릭터</a><a href="#kibo">키보</a><a href="#tier">티어표</a>
+      <a href="#party">파티 추천</a><a href="#todo">숙제</a><a href="#events">이벤트·픽업</a><a href="#guide">쿠폰·가이드</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="notice" id="updNotice" hidden><span>새 버전이 올라왔어요.</span><button class="btn small" type="button" onclick="location.reload()">새로고침</button></div>
+
+  <section class="view" id="v-home"></section>
+  <section class="view" id="v-chars" hidden></section>
+  <section class="view" id="v-kibo" hidden></section>
+  <section class="view" id="v-tier" hidden></section>
+  <section class="view" id="v-party" hidden></section>
+  <section class="view" id="v-todo" hidden></section>
+  <section class="view" id="v-events" hidden></section>
+  <section class="view" id="v-guide" hidden></section>
+</main>
+
+<div class="drawer-bg" id="drawerBg" hidden></div>
+<aside class="drawer" id="drawer" hidden aria-modal="true" role="dialog"></aside>
+
+<footer>
+  <div class="wrap" id="foot"></div>
+</footer>
+
+<script>
+const DATA = /*__DATA__*/null;
+const VERSION = /*__VERSION__*/null;
+const G = DATA.game, N = DATA.names;
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const CH = new Map(G.chars.map((c) => [c.id, c]));
+const KB = new Map(G.kibo.map((k) => [k.id, k]));
+const KB_BY_KO = new Map(G.kibo.filter((k) => k.ko).map((k) => [k.ko, k]));
+const TIER = new Map(); for (const r of DATA.tier.ranks) for (const c of r.chars) TIER.set(c.id, { rank: r.rank, note: c.note });
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem("azp-" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem("azp-" + k, JSON.stringify(v)); } catch (e) {} },
+};
+let OWNED = new Set(LS.get("owned", []));
+const saveOwned = () => LS.set("owned", [...OWNED]);
+
+// ---------- small render helpers ----------
+const elName = (e) => N.elements[String(e)] || "?";
+const elChip = (e, sub) => e == null ? "" : `<span class="chip el${sub ? " sub" : ""}" data-e="${e}">${esc(elName(e))}</span>`;
+const stars = (n) => `<span class="stars" aria-label="${n}성">${"★".repeat(n)}</span>`;
+const clsName = (c) => N.classes[String(c)] || "";
+const kiboName = (k) => k.ko || k.ja;
+function avatar(c) { return `<span class="avatar el" data-e="${c.el}" aria-hidden="true">${esc((c.ko || "?").slice(0, 1))}</span>`; }
+function charChip(id, opts = {}) {
+  const c = CH.get(id); if (!c) return "";
+  const miss = opts.owned && OWNED.size && !OWNED.has(id);
+  return `<button type="button" class="member${miss ? " missing" : ""}" data-char="${id}" title="${miss ? "아직 없음" : ""}">${avatar(c)}<span>${esc(c.ko)}</span></button>`;
+}
+function kiboLink(k) { return `<button type="button" class="linkish" data-kibo="${k.id}">${esc(kiboName(k))}</button>`; }
+function srcLinks(list) { return (list || []).map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>`).join(" · "); }
+
+// ---------- time (game day resets 05:00 KST) ----------
+const KST = 9 * 3600e3, RESET = 5 * 3600e3, DAY = 86400e3;
+const dayIndex = (t = Date.now()) => Math.floor((t + KST - RESET) / DAY);
+const weekIndex = (t = Date.now()) => Math.floor((dayIndex(t) + 3) / 7); // 1970-01-01 was a Thursday; weeks start Monday
+function nextDailyReset(t = Date.now()) { return (dayIndex(t) + 1) * DAY - KST + RESET; }
+function nextWeeklyReset(t = Date.now()) { return ((weekIndex(t) + 1) * 7 - 3) * DAY - KST + RESET; }
+function fmtLeft(ms) {
+  if (ms <= 0) return "끝남";
+  const d = Math.floor(ms / DAY), h = Math.floor(ms % DAY / 3600e3), m = Math.floor(ms % 3600e3 / 60e3);
+  return d > 0 ? `${d}일 ${h}시간` : h > 0 ? `${h}시간 ${m}분` : `${m}분`;
+}
+function fmtDate(iso) {
+  if (!iso) return "별도 공지까지";
+  const d = new Date(new Date(iso).getTime() + KST);
+  const w = "일월화수목금토"[d.getUTCDay()];
+  return `${d.getUTCMonth() + 1}/${d.getUTCDate()}(${w}) ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
+}
+function evStatus(e, now = Date.now()) {
+  const s = e.start ? new Date(e.start).getTime() : 0, en = e.end ? new Date(e.end).getTime() : Infinity;
+  if (now < s) return { k: "soon", label: "예정", left: s - now };
+  if (now > en) return { k: "ended", label: "종료", left: 0 };
+  return { k: "live", label: "진행 중", left: en - now };
+}
+
+// ---------- routing ----------
+const VIEWS = ["home", "chars", "kibo", "tier", "party", "todo", "events", "guide"];
+const rendered = {};
+function route() {
+  const h = (location.hash || "#home").slice(1).split("/")[0];
+  const v = VIEWS.includes(h) ? h : "home";
+  for (const x of VIEWS) $("#v-" + x).hidden = x !== v;
+  for (const a of document.querySelectorAll("#tabs a")) {
+    if (a.getAttribute("href") === "#" + v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  }
+  RENDER[v]();
+  rendered[v] = true;
+  const sel = $("#tabs a[aria-current]"); if (sel) sel.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+window.addEventListener("hashchange", () => { route(); window.scrollTo(0, 0); });
+
+// ---------- drawer ----------
+const drawer = $("#drawer"), drawerBg = $("#drawerBg");
+function openDrawer(html) { drawer.innerHTML = html; drawer.hidden = false; drawerBg.hidden = false; drawer.scrollTop = 0; const b = $(".close", drawer); if (b) b.focus(); }
+function closeDrawer() { drawer.hidden = true; drawerBg.hidden = true; }
+drawerBg.addEventListener("click", closeDrawer);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
+document.addEventListener("click", (e) => {
+  const own = e.target.closest("[data-own]");
+  if (own) { e.stopPropagation(); toggleOwn(own.dataset.own); return; }
+  const c = e.target.closest("[data-char]"); if (c) { showChar(c.dataset.char); return; }
+  const k = e.target.closest("[data-kibo]"); if (k) { showKibo(k.dataset.kibo); return; }
+  if (e.target.closest(".close")) closeDrawer();
+});
+function toggleOwn(id) {
+  OWNED.has(id) ? OWNED.delete(id) : OWNED.add(id); saveOwned();
+  for (const b of document.querySelectorAll(`[data-own="${id}"]`)) b.setAttribute("aria-pressed", OWNED.has(id));
+  if (!$("#v-party").hidden) RENDER.party();
+}
+const ownBtn = (id) => `<button type="button" class="ownbtn" data-own="${id}" aria-pressed="${OWNED.has(id)}" title="보유 표시" aria-label="보유 표시">✓</button>`;
+
+function obtainNote(c) {
+  if (c.id === "101010") return "한정 운명 관측 ‘꽃의 언약’ (12/17 04:59까지)";
+  if (c.id === "101008") return "이벤트 ‘꼬마 협객 성장기’ 과제 35개 완료 (무료)";
+  if (c.id === "112002") return "사전등록 달성 보상 (무료) · ‘꽃의 언약’ 4성 픽업";
+  if (c.id === "199008") return "‘꽃의 언약’ 4성 픽업";
+  if (c.id === "199001") return "주인공";
+  if (c.id === "108001") return "무료 배포 (스토리 진행)";
+  if (c.star === 5) return "상시 관측 · 도약 관측";
+  return "관측";
+}
+function showChar(id) {
+  const c = CH.get(id); if (!c) return;
+  const t = TIER.get(id);
+  const ck = DATA.charKibo.chars[id];
+  const partner = c.kibo && KB.get(c.kibo);
+  const teams = DATA.parties.teams.filter((tm) => tm.members.includes(id) || (tm.swap || []).some((s) => s.id === id));
+  openDrawer(`
+    <div class="head">${avatar(c)}<h2>${esc(c.ko)}</h2>${ownBtn(id)}<button class="btn small close" type="button">닫기</button></div>
+    <dl>
+      <dt>등급</dt><dd>${stars(c.star)} ${c.star}성</dd>
+      <dt>속성</dt><dd class="row">${elChip(c.el)}${c.el2 != null ? elChip(c.el2, true) + `<span class="muted small">보조 속성</span>` : ""}</dd>
+      <dt>전략 직업</dt><dd>${esc(clsName(c.cls))}</dd>
+      <dt>티어</dt><dd>${t ? `<span class="rank" data-r="${t.rank}">${t.rank}</span> <span class="small">${esc(t.note)}</span>` : "<span class='muted'>-</span>"}</dd>
+      <dt>얻는 법</dt><dd>${esc(obtainNote(c))}</dd>
+      ${partner ? `<dt>인연 키보</dt><dd>${kiboLink(partner)}${partner.ko ? "" : ` <span class="muted small">(한국어 이름 미확인)</span>`}</dd>` : ""}
+      <dt>다른 이름</dt><dd class="muted small">${esc(c.ja)} · ${esc(c.zh)}</dd>
+    </dl>
+    <div class="panel"><h3>추천 키보</h3>${ck ? `
+      <ul style="margin:0;padding-left:18px">${ck.picks.map(([n, why]) => { const k = KB_BY_KO.get(n); return `<li>${k ? kiboLink(k) + " " + elChipList(k.el) : esc(n)} <span class="small">— ${esc(why)}</span></li>`; }).join("")}</ul>
+      ${ck.memo ? `<p class="small muted" style="margin:8px 0 0">${esc(ck.memo)}</p>` : ""}` : `<p class="muted small" style="margin:0">아직 정리된 추천이 없어요.</p>`}
+      <p class="src" style="margin:8px 0 0">${srcLinks([DATA.charKibo.source])}</p></div>
+    <div class="panel"><h3>들어가는 파티</h3>${teams.length ? teams.map((tm) => `<div style="margin-bottom:10px"><b>${esc(tm.name)}</b>${tm.members.includes(id) ? "" : ` <span class="tag">교체 후보</span>`}<div class="members" style="margin-top:4px">${tm.members.map((m) => charChip(m)).join("")}</div></div>`).join("") : `<p class="muted small" style="margin:0">추천 파티에 아직 없어요.</p>`}</div>
+  `);
+}
+function elChipList(els) { return (els || []).map((e, i) => elChip(e, i > 0)).join(""); }
+function showKibo(id) {
+  const k = KB.get(id); if (!k) return;
+  const chain = []; let s = k; const seen = new Set();
+  while (s && s.from && KB.get(s.from) && !seen.has(s.from)) { seen.add(s.from); s = KB.get(s.from); }
+  while (s && !seen.has("x" + s.id)) { seen.add("x" + s.id); chain.push(s); s = s.next ? KB.get(s.next) : null; }
+  const recBy = Object.entries(DATA.charKibo.chars).filter(([, v]) => v.picks.some(([n]) => n === k.ko)).map(([cid, v]) => [cid, v.picks.find(([n]) => n === k.ko)[1]]);
+  const partnerOf = G.chars.filter((c) => c.kibo === id);
+  const where = [...(k.scenes || []).map((sc) => N.scenes[String(sc)]).filter(Boolean)];
+  const ways = [];
+  if (k.catchable && where.length) ways.push("야생에서 스타링크");
+  if (k.egg) ways.push("알 부화");
+  if (k.boss) ways.push("보스 처치 후 스타링크");
+  if (partnerOf.length) ways.push("캐릭터 인연");
+  openDrawer(`
+    <div class="head"><h2>${esc(kiboName(k))}</h2><button class="btn small close" type="button">닫기</button></div>
+    ${k.ko ? "" : `<p class="small muted" style="margin:0">한국어 이름을 아직 확인하지 못해 일본어 이름으로 보여요.</p>`}
+    <dl>
+      <dt>도감 번호</dt><dd class="mono">No.${k.no ?? "-"}${esc(k.suf)}</dd>
+      <dt>속성</dt><dd class="row">${elChipList(k.el)}</dd>
+      <dt>성장 단계</dt><dd>${esc(N.stages[String(k.stage)] || "-")}${k.evoLv && k.next ? ` <span class="muted small">· Lv.${k.evoLv}에 성장</span>` : ""}</dd>
+      ${chain.length > 1 ? `<dt>성장 계통</dt><dd class="chain">${chain.map((x) => x.id === id ? `<span class="cur">${esc(kiboName(x))}</span>` : kiboLink(x)).join(" → ")}</dd>` : ""}
+      <dt>농장 작업</dt><dd>${k.works.length ? k.works.map(([w, sc]) => `<span class="chip">${esc(N.works[String(w)] || w)}${sc ? ` <span class="mono">${sc}</span>` : ""}</span>`).join(" ") : "<span class='muted'>-</span>"}</dd>
+      <dt>사는 곳</dt><dd>${where.length ? esc(where.join(", ")) : "<span class='muted'>-</span>"}</dd>
+      <dt>얻는 법</dt><dd>${ways.length ? esc(ways.join(" · ")) : "<span class='muted'>-</span>"}</dd>
+      <dt>다른 이름</dt><dd class="muted small">${esc(k.ja)} · ${esc(k.zh)}</dd>
+    </dl>
+    ${partnerOf.length ? `<div class="panel"><h3>인연 캐릭터</h3><div class="members">${partnerOf.map((c) => charChip(c.id)).join("")}</div></div>` : ""}
+    <div class="panel"><h3>이 키보를 추천하는 캐릭터</h3>${recBy.length ? `<ul style="margin:0;padding-left:18px">${recBy.map(([cid, why]) => `<li>${charChip(cid)} <span class="small">${esc(why)}</span></li>`).join("")}</ul>` : `<p class="muted small" style="margin:0">추천 목록에 아직 없어요.</p>`}</div>
+    <p class="src">농장 작업 숫자는 그 작업의 최고 효율 점수예요. 서식지·획득 경로는 게임 데이터 기준이라 실제 출현은 날씨·시간에 따라 달라질 수 있어요.</p>
+  `);
+}
+
+// ---------- views ----------
+const RENDER = {};
+const CF = { star: "all", el: "all", cls: "all", q: "", own: "all" };
+RENDER.chars = () => {
+  const v = $("#v-chars");
+  if (!rendered.chars) {
+    v.innerHTML = `
+      <div><h2>캐릭터 도감</h2><p class="lead">한국 서버 출시 캐릭터 ${G.chars.length}명. 카드를 누르면 추천 키보와 파티가 나와요. ✓로 가진 캐릭터를 표시하면 파티 추천에 반영돼요(이 브라우저에만 저장).</p></div>
+      <div class="panel filters">
+        <input type="search" id="cq" placeholder="이름 검색 (한국어·일본어·중국어)" aria-label="캐릭터 검색">
+        <div class="row"><span class="lbl">등급</span><div class="seg" data-f="star"></div></div>
+        <div class="row"><span class="lbl">속성</span><div class="seg" data-f="el"></div></div>
+        <div class="row"><span class="lbl">직업</span><div class="seg" data-f="cls"></div></div>
+        <div class="row"><span class="lbl">보유</span><div class="seg" data-f="own"></div></div>
+      </div>
+      <div class="cards" id="clist"></div>`;
+    const els = [...new Set(G.chars.map((c) => c.el))].sort((a, b) => a - b);
+    const opts = {
+      star: [["all", "전체"], ["5", "5성"], ["4", "4성"]],
+      el: [["all", "전체"], ...els.map((e) => [String(e), elName(e)])],
+      cls: [["all", "전체"], ...Object.entries(N.classes)],
+      own: [["all", "전체"], ["yes", "가진 것"], ["no", "없는 것"]],
+    };
+    for (const seg of v.querySelectorAll(".seg[data-f]")) {
+      const f = seg.dataset.f;
+      seg.innerHTML = opts[f].map(([val, lab]) => `<button type="button" data-v="${val}" aria-pressed="${CF[f] === val}">${esc(lab)}</button>`).join("");
+      seg.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; CF[f] = b.dataset.v; for (const x of seg.children) x.setAttribute("aria-pressed", x === b); drawChars(); });
+    }
+    $("#cq").addEventListener("input", (e) => { CF.q = e.target.value.trim(); drawChars(); });
+  }
+  drawChars();
+};
+function drawChars() {
+  const q = CF.q.toLowerCase();
+  const order = { SS: 0, S: 1, A: 2, B: 3, C: 4, D: 5 };
+  const list = G.chars.filter((c) =>
+    (CF.star === "all" || String(c.star) === CF.star) && (CF.el === "all" || String(c.el) === CF.el) && (CF.cls === "all" || String(c.cls) === CF.cls) &&
+    (CF.own === "all" || (CF.own === "yes") === OWNED.has(c.id)) && (!q || [c.ko, c.ja, c.zh].some((n) => String(n).toLowerCase().includes(q))))
+    .sort((a, b) => b.star - a.star || (order[(TIER.get(a.id) || {}).rank] ?? 9) - (order[(TIER.get(b.id) || {}).rank] ?? 9) || a.ko.localeCompare(b.ko, "ko"));
+  $("#clist").innerHTML = list.length ? list.map((c) => { const t = TIER.get(c.id); return `
+    <div class="card" role="button" tabindex="0" data-char="${c.id}">
+      <span class="own">${ownBtn(c.id)}</span>
+      <span class="nm">${avatar(c)}${esc(c.ko)}</span>
+      <span class="row">${stars(c.star)} ${elChip(c.el)}${c.el2 != null ? elChip(c.el2, true) : ""}</span>
+      <span class="row small"><span class="chip">${esc(clsName(c.cls))}</span>${t ? `<span class="rank" data-r="${t.rank}">${t.rank}</span>` : ""}</span>
+    </div>`; }).join("") : `<p class="empty">조건에 맞는 캐릭터가 없어요.</p>`;
+}
+document.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.matches(".card[data-char]")) { e.preventDefault(); showChar(e.target.dataset.char); } });
+
+const KF = { el: "all", stage: "all", work: "all", way: "all", q: "" };
+RENDER.kibo = () => {
+  const v = $("#v-kibo");
+  if (!rendered.kibo) {
+    const named = G.kibo.filter((k) => k.ko).length;
+    v.innerHTML = `
+      <div><h2>키보 도감</h2><p class="lead">도감 ${G.kibo.length}종 (한국어 이름 ${named}종). 줄을 누르면 성장 계통, 농장 작업, 사는 곳, 추천 캐릭터가 나와요.</p></div>
+      <div class="panel filters">
+        <input type="search" id="kq" placeholder="이름·번호 검색" aria-label="키보 검색">
+        <div class="row"><span class="lbl">속성</span><div class="seg" data-f="el"></div></div>
+        <div class="row"><span class="lbl">단계</span><div class="seg" data-f="stage"></div></div>
+        <div class="row"><span class="lbl">농장</span><div class="seg" data-f="work"></div></div>
+        <div class="row"><span class="lbl">얻는 법</span><div class="seg" data-f="way"></div></div>
+      </div>
+      <div class="panel tablewrap" style="padding:0 8px"><table class="list"><thead><tr><th>No.</th><th>이름</th><th>속성</th><th>단계</th><th>농장 작업</th><th>추천</th></tr></thead><tbody id="klist"></tbody></table></div>
+      <p class="src">한국어 이름: 나무위키 키보 문서 · 게임 데이터: <a href="https://github.com/X-Zero-L/AzurPromiliaData" target="_blank" rel="noopener">AzurPromiliaData</a> (일본·중국 클라이언트 ${esc(G.at)} 기준)</p>`;
+    const opts = {
+      el: [["all", "전체"], ...Object.entries(N.elements).filter(([k]) => k !== "0")],
+      stage: [["all", "전체"], ["1", "유년기"], ["2", "성장기"], ["3", "성숙기"], ["4", "초월체"]],
+      work: [["all", "전체"], ...Object.entries(N.works)],
+      way: [["all", "전체"], ["egg", "알"], ["boss", "보스"], ["rec", "추천 키보만"]],
+    };
+    for (const seg of v.querySelectorAll(".seg[data-f]")) {
+      const f = seg.dataset.f;
+      seg.innerHTML = opts[f].map(([val, lab]) => `<button type="button" data-v="${val}" aria-pressed="${KF[f] === val}">${esc(lab)}</button>`).join("");
+      seg.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; KF[f] = b.dataset.v; for (const x of seg.children) x.setAttribute("aria-pressed", x === b); drawKibo(); });
+    }
+    $("#kq").addEventListener("input", (e) => { KF.q = e.target.value.trim(); drawKibo(); });
+    $("#klist").addEventListener("click", (e) => { const tr = e.target.closest("tr[data-id]"); if (tr && !e.target.closest("button")) showKibo(tr.dataset.id); });
+  }
+  drawKibo();
+};
+const REC_COUNT = new Map();
+for (const v of Object.values(DATA.charKibo.chars)) for (const [n] of v.picks) REC_COUNT.set(n, (REC_COUNT.get(n) || 0) + 1);
+function drawKibo() {
+  const q = KF.q.toLowerCase();
+  const list = G.kibo.filter((k) =>
+    (KF.el === "all" || k.el.map(String).includes(KF.el)) && (KF.stage === "all" || String(k.stage) === KF.stage) &&
+    (KF.work === "all" || k.works.some(([w]) => String(w) === KF.work)) &&
+    (KF.way === "all" || (KF.way === "egg" && k.egg) || (KF.way === "boss" && k.boss) || (KF.way === "rec" && REC_COUNT.get(k.ko))) &&
+    (!q || [k.ko, k.ja, k.zh, String(k.no)].some((n) => n && String(n).toLowerCase().includes(q))));
+  $("#klist").innerHTML = list.length ? list.map((k) => `
+    <tr class="click" data-id="${k.id}" tabindex="0">
+      <td class="mono muted">${k.no ?? "-"}${esc(k.suf)}</td>
+      <td><b>${esc(kiboName(k))}</b>${k.ko ? "" : ` <span class="muted small">(일본어)</span>`}</td>
+      <td><span class="row">${elChipList(k.el)}</span></td>
+      <td class="small">${esc(N.stages[String(k.stage)] || "-")}</td>
+      <td class="small">${k.works.map(([w]) => esc(N.works[String(w)] || w)).join(", ") || "-"}</td>
+      <td class="small">${REC_COUNT.get(k.ko) ? `<span class="tag">${REC_COUNT.get(k.ko)}명</span>` : ""}</td>
+    </tr>`).join("") : `<tr><td colspan="6" class="empty">조건에 맞는 키보가 없어요.</td></tr>`;
+}
+document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches("tr[data-id]")) showKibo(e.target.dataset.id); });
+
+RENDER.tier = () => {
+  if (rendered.tier) return;
+  const T = DATA.tier;
+  $("#v-tier").innerHTML = `
+    <div><h2>티어표</h2><p class="lead">${esc(T.basis)}</p></div>
+    <div class="panel">${T.ranks.map((r) => `
+      <div class="tierrow"><div><span class="rank" data-r="${r.rank}">${r.rank}</span></div>
+      <div class="tiercell">${r.chars.map((x) => { const c = CH.get(x.id); return `<button type="button" class="tiercard" data-char="${c.id}">${avatar(c)}<div><b>${esc(c.ko)}</b> ${stars(c.star)} ${elChip(c.el)} <span class="chip">${esc(clsName(c.cls))}</span><p>${esc(x.note)}</p></div></button>`; }).join("")}</div></div>`).join("")}
+    </div>
+    ${T.upcoming && T.upcoming.length ? `<div class="panel"><h3>곧 나오는 캐릭터</h3>${T.upcoming.map((u) => `<p style="margin:4px 0"><b>${esc(u.ko)}</b> — ${esc(u.note)}</p>`).join("")}</div>` : ""}
+    <p class="src">${esc(T.at)} 기준 · 참고: ${srcLinks([T.source])} (일본 서버 공략, 한 줄 평은 이 사이트에서 정리)</p>`;
+};
+
+RENDER.party = () => {
+  const P = DATA.parties;
+  const score = (t) => OWNED.size ? t.members.filter((m) => OWNED.has(m)).length : 0;
+  const teams = [...P.teams].map((t, i) => ({ t, i })).sort((a, b) => (score(b.t) - score(a.t)) || a.i - b.i).map((x) => x.t);
+  $("#v-party").innerHTML = `
+    <div><h2>파티 추천</h2><p class="lead">${OWNED.size ? `가진 캐릭터 ${OWNED.size}명 기준으로 맞추기 쉬운 파티부터 보여요. 흐린 캐릭터는 아직 없는 캐릭터예요.` : `캐릭터 탭에서 ✓로 가진 캐릭터를 표시하면 맞추기 쉬운 파티부터 보여 드려요.`}</p></div>
+    <div class="panel"><h3>파티 짜는 법</h3><ul style="margin:0;padding-left:18px">${P.basics.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>
+      <div style="margin-top:10px" class="small"><b>각인을 만들어 주는 캐릭터</b>
+      <div class="tablewrap"><table class="list" style="margin-top:4px"><tbody>${P.markers.map((m) => `<tr><td style="width:70px">${elChip(m.el)}</td><td><div class="members">${m.ids.map((id) => charChip(id, { owned: true })).join("")}</div></td></tr>`).join("")}</tbody></table></div></div></div>
+    <div class="grid2">${teams.map((t) => { const have = score(t); const n = t.members.length; return `
+      <div class="panel team">
+        <div class="row"><h3 style="flex:1">${esc(t.name)}</h3>${(t.tag || []).map((x) => `<span class="tag">${esc(x)}</span>`).join("")}${OWNED.size ? `<span class="tag ${have === n ? "good" : have >= n - 1 ? "warn" : "bad"}">${have === n ? "다 있음" : `${n - have}명 부족`}</span>` : ""}</div>
+        <div class="members">${t.members.map((m) => charChip(m, { owned: true })).join("")}</div>
+        <p class="small" style="margin:0">${esc(t.why)}</p>
+        ${t.swap ? `<div class="small"><span class="muted">바꿔 넣기</span><ul style="margin:4px 0 0;padding-left:18px">${t.swap.map((s) => `<li>${charChip(s.id, { owned: true })} ${esc(s.why)}</li>`).join("")}</ul></div>` : ""}
+      </div>`; }).join("")}</div>
+    <p class="src">${esc(P.at)} 기준 · 참고: ${srcLinks(P.sources)}</p>`;
+};
+
+function todoState() {
+  const st = LS.get("todo", { day: -1, week: -1, season: "", d: {}, w: {}, s: {} });
+  const di = dayIndex(), wi = weekIndex();
+  const season = curSeason();
+  if (st.day !== di) { st.day = di; st.d = {}; }
+  if (st.week !== wi) { st.week = wi; st.w = {}; }
+  if (st.season !== (season ? season.id : "")) { st.season = season ? season.id : ""; st.s = {}; }
+  LS.set("todo", st);
+  return st;
+}
+function curSeason(now = Date.now()) { return (G.abyss || []).find((r) => now >= new Date(r.start).getTime() && now < new Date(r.end).getTime()); }
+RENDER.todo = () => {
+  const C = DATA.checklist, st = todoState();
+  const block = (key, title, items, left) => {
+    const done = items.filter((i) => st[key][i.id]).length;
+    return `<div class="panel"><div class="row" style="margin-bottom:6px"><h3 style="flex:1">${title}</h3><span class="small muted">${left}</span></div>
+      <div class="bar-prog" aria-hidden="true"><i style="width:${items.length ? done / items.length * 100 : 0}%"></i></div>
+      <div style="margin-top:6px">${items.map((i) => `<label class="check${st[key][i.id] ? " done" : ""}"><input type="checkbox" data-todo="${key}:${i.id}" ${st[key][i.id] ? "checked" : ""}><span><span class="t">${esc(i.t)}</span>${i.m ? `<br><span class="m">${esc(i.m)}</span>` : ""}</span></label>`).join("")}</div></div>`;
+  };
+  const season = curSeason();
+  const act = (tab) => G.activity.filter((a) => a.tab === tab).map((a) => `<li>${esc(C.activity[a.id] || a.ja)} <span class="muted small">+${a.pts}</span></li>`).join("");
+  $("#v-todo").innerHTML = `
+    <div><h2>숙제 체크</h2><p class="lead">일일은 매일 05:00, 주간은 월요일 05:00(한국 시간)에 자동으로 초기화돼요. 체크는 이 브라우저에만 저장돼요.</p></div>
+    <div class="grid2">
+      ${block("d", "일일 숙제", C.daily, `초기화까지 ${fmtLeft(nextDailyReset() - Date.now())}`)}
+      ${block("w", "주간 숙제", C.weekly, `초기화까지 ${fmtLeft(nextWeeklyReset() - Date.now())}`)}
+    </div>
+    ${block("s", "시즌 콘텐츠", C.season, season ? `변화의 고리 ${season.id}시즌 · ${fmtDate(season.end)}까지 (${fmtLeft(new Date(season.end) - Date.now())})` : "")}
+    <details class="sec"><summary>일일·주간 과제 목록 (활약도 100 채우기)</summary>
+      <div class="grid2" style="margin-top:8px"><div><b>일일</b><ul>${act("daily")}</ul></div><div><b>주간</b><ul>${act("weekly")}</ul></div></div>
+      <p class="src">게임 데이터의 과제 목록을 옮긴 거라 게임 안 문구와 조금 다를 수 있어요.</p></details>
+    <p class="src">참고: ${srcLinks(C.sources)}</p>`;
+};
+document.addEventListener("change", (e) => {
+  const cb = e.target.closest("[data-todo]"); if (!cb) return;
+  const [key, id] = cb.dataset.todo.split(":"); const st = todoState();
+  if (cb.checked) st[key][id] = 1; else delete st[key][id];
+  LS.set("todo", st); RENDER.todo();
+});
+
+function bannerCard(b, now) {
+  const s = evStatus(b, now);
+  const picks = [...(b.pick5 || []).map((id) => charChip(id)), ...(b.pick5name || []).map((n) => `<span class="member"><span class="avatar el" data-e="9">${esc(n.slice(0, 1))}</span>${esc(n)}</span>`)];
+  const p4 = (b.pick4 || []).map((id) => charChip(id)).join("");
+  return `<div class="ev${s.k === "ended" ? " ended" : ""}">
+    <div><b>${esc(b.name)}</b> <span class="tag ${s.k === "live" ? "good" : s.k === "soon" ? "" : "bad"}">${s.label}</span> <span class="small muted">${esc(b.kind)}</span></div>
+    <div class="when">${fmtDate(b.start)} ~ ${fmtDate(b.end)}${s.k !== "ended" && b.end ? `<br><span class="dday">${s.k === "soon" ? "시작까지" : "남은 시간"} ${fmtLeft(s.left)}</span>` : ""}</div>
+    ${picks.length || p4 ? `<div class="desc members">${picks.join("")}${p4 ? `<span class="small muted" style="align-self:center">4성</span>${p4}` : ""}</div>` : ""}
+    <div class="desc small">${esc(b.memo)} <a class="src" href="${esc(b.url)}" target="_blank" rel="noopener">자세히</a></div></div>`;
+}
+function eventRow(e, now) {
+  const s = evStatus(e, now);
+  return `<div class="ev${s.k === "ended" ? " ended" : ""}">
+    <div><b>${esc(e.name)}</b> <span class="tag ${s.k === "live" ? (e.end && s.left < 3 * DAY ? "warn" : "good") : s.k === "soon" ? "" : "bad"}">${s.k === "live" && e.end && s.left < 3 * DAY ? "곧 종료" : s.label}</span></div>
+    <div class="when">${e.end ? `~ ${fmtDate(e.end)}` : "종료일 미정"}${s.k === "live" && e.end ? `<br><span class="dday">${fmtLeft(s.left)} 남음</span>` : ""}</div>
+    <div class="desc small">${esc(e.how)}${e.need ? `<br><span class="muted">참여 조건: ${esc(e.need)}</span>` : ""}<br><b>보상</b> ${esc(e.reward)} <a class="src" href="${esc(e.url)}" target="_blank" rel="noopener">자세히</a></div></div>`;
+}
+function sortedEvents(now) {
+  const rank = { live: 0, soon: 1, ended: 2 };
+  return [...DATA.events.events].sort((a, b) => { const x = evStatus(a, now), y = evStatus(b, now); return rank[x.k] - rank[y.k] || (x.k === "live" ? (a.end ? x.left : 9e15) - (b.end ? y.left : 9e15) : 0); });
+}
+RENDER.events = () => {
+  const now = Date.now(), E = DATA.events;
+  $("#v-events").innerHTML = `
+    <div><h2>이벤트·픽업</h2><p class="lead">한국 서버 기준, 한국 시간이에요. 끝난 일정은 흐리게 보여요.</p></div>
+    <div class="panel"><h3>관측 (픽업)</h3>${E.banners.map((b) => bannerCard(b, now)).join("")}</div>
+    <div class="panel"><h3>이벤트·보상</h3>${sortedEvents(now).map((e) => eventRow(e, now)).join("")}</div>
+    <div class="panel"><h3>다가오는 일정</h3><table class="list"><tbody>${E.next.map((n) => `<tr><td class="mono" style="width:110px">${esc(n.date)}</td><td>${esc(n.what)}</td></tr>`).join("")}</tbody></table></div>
+    <p class="src">${esc(E.at)} 기준 · 날짜는 넥슨 공지를 정리한 <a href="https://www.inven.co.kr/board/party/6536" target="_blank" rel="noopener">인벤 아주르 프로밀리아 게시판</a> 기준이에요. 바뀔 수 있으니 공식 공지도 확인하세요.</p>`;
+};
+
+RENDER.guide = () => {
+  if (rendered.guide) return;
+  const C = DATA.coupons, Gd = DATA.guide;
+  $("#v-guide").innerHTML = `
+    <div><h2>쿠폰·초보 가이드</h2></div>
+    <div class="panel"><h3>쿠폰</h3>
+      ${C.codes.length ? `<div class="row">${C.codes.map((c) => `<span class="row"><span class="code">${esc(c.code)}</span><button class="btn small" type="button" data-copy="${esc(c.code)}">복사</button><span class="small muted">${esc(c.reward || "")}${c.until ? ` · ${esc(c.until)}까지` : ""}</span></span>`).join("")}</div>` : `<p style="margin:0">${esc(C.empty)}</p>`}
+      <ul class="small" style="margin:10px 0 0;padding-left:18px">${C.howto.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>
+      <p style="margin:10px 0 0"><a class="btn small" href="${esc(C.link)}" target="_blank" rel="noopener">넥슨 쿠폰 입력 페이지</a></p></div>
+    ${Gd.sections.map((s, i) => `<details class="sec"${i === 0 ? " open" : ""}><summary>${esc(s.title)}</summary><ul>${s.items.map((x) => `<li>${esc(x)}</li>`).join("")}</ul><p class="src">출처: ${srcLinks(s.src)}</p></details>`).join("")}
+    <p class="src">${esc(Gd.at)} 기준. 게임 업데이트로 달라질 수 있어요.</p>`;
+};
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-copy]"); if (!b) return;
+  try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "복사됨"; setTimeout(() => (b.textContent = "복사"), 1500); } catch (err) {}
+});
+
+RENDER.home = () => {
+  const now = Date.now(), E = DATA.events, W = DATA.weekly, st = todoState(), C = DATA.checklist;
+  const liveB = E.banners.filter((b) => evStatus(b, now).k !== "ended" && b.end);
+  const ending = sortedEvents(now).filter((e) => { const s = evStatus(e, now); return s.k === "live" && e.end; }).slice(0, 4);
+  const dDone = C.daily.filter((i) => st.d[i.id]).length, wDone = C.weekly.filter((i) => st.w[i.id]).length;
+  const season = curSeason();
+  $("#v-home").innerHTML = `
+    <div><h2>오늘의 프로밀리아</h2><p class="lead">한국 서버용 비공식 도우미예요. 캐릭터·키보 도감, 티어표, 파티 추천, 숙제 체크, 이벤트 일정을 한 곳에 모았어요.</p></div>
+    <div class="panel"><h3>이번 주 소식 <span class="small muted">${esc(W.title)}</span></h3>
+      <ul style="margin:0;padding-left:18px">${W.game.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+      ${W.helper && W.helper.length ? `<p class="small muted" style="margin:8px 0 0">도우미: ${W.helper.map(esc).join(" ")}</p>` : ""}</div>
+    <div class="grid2">
+      <div class="panel"><h3>지금 픽업</h3>${liveB.map((b) => bannerCard(b, now)).join("") || `<p class="muted">진행 중인 픽업이 없어요.</p>`}<p style="margin:6px 0 0"><a href="#events">이벤트·픽업 전체 보기</a></p></div>
+      <div class="panel"><h3>오늘 숙제</h3>
+        <p style="margin:0 0 4px">일일 <b>${dDone}/${C.daily.length}</b> <span class="small muted">· 초기화까지 ${fmtLeft(nextDailyReset() - now)}</span></p>
+        <div class="bar-prog"><i style="width:${dDone / C.daily.length * 100}%"></i></div>
+        <p style="margin:10px 0 4px">주간 <b>${wDone}/${C.weekly.length}</b> <span class="small muted">· 월요일 05:00까지 ${fmtLeft(nextWeeklyReset() - now)}</span></p>
+        <div class="bar-prog"><i style="width:${wDone / C.weekly.length * 100}%"></i></div>
+        ${season ? `<p class="small" style="margin:10px 0 0">차원의 유적 ‘변화의 고리’ ${season.id}시즌 · ${fmtLeft(new Date(season.end) - now)} 남음</p>` : ""}
+        <p style="margin:8px 0 0"><a href="#todo">숙제 체크하러 가기</a></p></div>
+    </div>
+    <div class="panel"><h3>마감이 가까운 이벤트</h3>${ending.map((e) => eventRow(e, now)).join("") || `<p class="muted">기간이 정해진 진행 중 이벤트가 없어요.</p>`}</div>
+    <div class="panel"><h3>처음이라면</h3><p style="margin:0">첫날 순서, 관측(뽑기) 정리, 스타팅 키보 고르기는 <a href="#guide">쿠폰·가이드</a>에, 무과금 초반 파티는 <a href="#party">파티 추천</a>에 있어요.</p></div>`;
+};
+
+// ---------- theme, footer, update notice ----------
+$("#themeBtn").addEventListener("click", () => {
+  const cur = document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  const next = cur === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = next; try { localStorage.setItem("azp-theme", next); } catch (e) {}
+});
+$("#foot").innerHTML = `
+  <p>게임 관련 저작권은 Manjuu와 NEXON Korea에 있어요. 이 사이트는 두 회사와 관계없는 비영리 팬 페이지예요.</p>
+  <p>게임 데이터: <a href="https://github.com/X-Zero-L/AzurPromiliaData" target="_blank" rel="noopener">AzurPromiliaData</a> · 한국어 이름: 인벤·<a href="https://namu.wiki/w/%EC%95%84%EC%A3%BC%EB%A5%B4%20%ED%94%84%EB%A1%9C%EB%B0%80%EB%A6%AC%EC%95%84" target="_blank" rel="noopener">나무위키</a>(CC BY-NC-SA 2.0 KR) · 공략 참고: 인벤, game8. 추천은 참고용이에요.</p>
+  <p class="mono">버전 ${esc(VERSION ? VERSION.v : "dev")}${VERSION && VERSION.at ? ` · ${esc(VERSION.at)}` : ""}</p>`;
+(async () => {
+  if (!VERSION || location.protocol === "file:") return;
+  try {
+    const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
+    const v = await r.json();
+    if (v.v && v.v !== VERSION.v) $("#updNotice").hidden = false;
+  } catch (e) {}
+})();
+setInterval(() => { const v = (location.hash || "#home").slice(1) || "home"; if (["home", "todo", "events"].includes(v)) RENDER[v](); }, 60e3);
+route();
+</script>
+</body>
+</html>
