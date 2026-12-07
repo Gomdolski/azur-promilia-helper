@@ -43,13 +43,26 @@ button { cursor: pointer; }
 a { color: var(--accent); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .wrap { max-width: 1100px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
-header.bar { position: sticky; top: 0; z-index: 1100; background: var(--surface); border-bottom: 1px solid var(--line); padding-top: env(safe-area-inset-top); }
-.bar .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-top: 12px; }
+/* 머리글 배경: 공식 홈페이지 첫 화면 그림. 왼쪽(제목 쪽)은 바탕색으로 덮어서 글자가 잘 보이게. */
+header.bar { position: sticky; top: 0; z-index: 1100; background: var(--surface) url("img/header.webp") center 24% / cover no-repeat; border-bottom: 1px solid var(--line); padding-top: env(safe-area-inset-top); }
+.brand { min-height: 40px; }
+header.bar::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--surface) 94%, transparent) 0%, color-mix(in srgb, var(--surface) 70%, transparent) 38%, color-mix(in srgb, var(--surface) 8%, transparent) 75%, transparent 100%); }
+.bar .wrap { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-top: 26px; }
+.brand .sub { text-shadow: 0 0 6px var(--surface), 0 0 2px var(--surface); }
+.brand h1 { text-shadow: 0 1px 8px color-mix(in srgb, var(--surface) 80%, transparent); }
+nav.tabs { margin-top: 10px; background: color-mix(in srgb, var(--surface) 86%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border-radius: 12px 12px 0 0; padding: 0 4px; }
+@media (max-width: 640px) {
+  header.bar { background-image: url("img/header-m.webp"); background-position: 62% 22%; }
+  header.bar::before { background: linear-gradient(90deg, color-mix(in srgb, var(--surface) 88%, transparent) 0%, color-mix(in srgb, var(--surface) 55%, transparent) 60%, color-mix(in srgb, var(--surface) 25%, transparent) 100%); }
+  .bar .wrap { padding-top: 16px; }
+}
 .brand { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
 .brand h1 { font-family: var(--font-display); font-size: 22px; margin: 0; letter-spacing: -0.01em; }
 .brand .sub { color: var(--muted); font-size: 12px; }
 .bar .tools { margin-left: auto; display: flex; gap: 6px; align-items: center; }
 nav.tabs { flex-basis: 100%; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+@media print { header.bar { background-image: none; } }
 nav.tabs::-webkit-scrollbar { display: none; }
 nav.tabs a { flex: 0 0 auto; padding: 9px 13px 10px; text-decoration: none; color: var(--muted); font-weight: 500; border-bottom: 3px solid transparent; white-space: nowrap; }
 nav.tabs a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--accent); }
@@ -191,7 +204,7 @@ tr.owned-k td { opacity: .55; }
 <header class="bar">
   <div class="wrap">
     <div class="brand"><h1>아주르 프로밀리아 도우미</h1><span class="sub">한국 서버 · 비공식</span></div>
-    <div class="tools"><button class="btn small" id="themeBtn" type="button">테마</button></div>
+    <div class="tools"><button class="btn small" id="syncBtn" type="button" title="가진 캐릭터·키보, 지도 찾음 표시를 휴대폰으로 옮겨요">다른 기기로</button><button class="btn small" id="themeBtn" type="button">테마</button></div>
     <nav class="tabs" id="tabs" aria-label="메뉴">
       <a href="#home">오늘</a><a href="#chars">캐릭터</a><a href="#kibo">키보</a><a href="#map">지도·탐색</a><a href="#tier">티어표</a>
       <a href="#party">파티 추천</a><a href="#todo">숙제</a><a href="#events">이벤트·픽업</a><a href="#guide">쿠폰·가이드</a>
@@ -881,7 +894,7 @@ $("#themeBtn").addEventListener("click", () => {
   document.documentElement.dataset.theme = next; try { localStorage.setItem("azp-theme", next); } catch (e) {}
 });
 $("#foot").innerHTML = `
-  <p>게임 관련 저작권은 Manjuu와 NEXON Korea에 있어요. 이 사이트는 두 회사와 관계없는 비영리 팬 페이지예요.</p>
+  <p>게임 관련 저작권은 Manjuu와 NEXON Korea에 있어요. 이 사이트는 두 회사와 관계없는 비영리 팬 페이지예요. 머리글 그림: <a href="https://azurpromilia.nexon.com/main" target="_blank" rel="noopener">아주르 프로밀리아 공식 홈페이지</a>.</p>
   <p>게임 데이터: <a href="https://github.com/X-Zero-L/AzurPromiliaData" target="_blank" rel="noopener">AzurPromiliaData</a> · 한국어 이름: 인벤·<a href="https://namu.wiki/w/%EC%95%84%EC%A3%BC%EB%A5%B4%20%ED%94%84%EB%A1%9C%EB%B0%80%EB%A6%AC%EC%95%84" target="_blank" rel="noopener">나무위키</a>(CC BY-NC-SA 2.0 KR) · 공략 참고: 인벤, game8. 추천은 참고용이에요.</p>
   <p class="mono">버전 ${esc(VERSION ? VERSION.v : "dev")}${VERSION && VERSION.at ? ` · ${esc(VERSION.at)}` : ""}</p>`;
 (async () => {
@@ -893,7 +906,101 @@ $("#foot").innerHTML = `
   } catch (e) {}
 })();
 setInterval(() => { const v = (location.hash || "#home").slice(1) || "home"; if (["home", "todo", "events"].includes(v)) RENDER[v](); }, 60e3);
+// ---------- 다른 기기로 옮기기 (서버 없이 링크·QR에 기록을 담음) ----------
+// 링크: <사이트>#sync=1~<캐릭터>~<키보>~<찾음>. # 뒤라서 서버로 가지 않고 브라우저 안에서만 읽어요.
+const SYNC_CHARS = () => G.chars.map((c) => c.id).sort((a, b) => a - b);
+const SYNC_KIBO = () => G.kibo.map((k) => k.id).sort((a, b) => a - b);
+function bitsTo64(bools) {
+  const bytes = new Uint8Array(Math.ceil(bools.length / 8));
+  bools.forEach((b, i) => { if (b) bytes[i >> 3] |= 1 << (i & 7); });
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function bitsFrom64(s, n) {
+  const bin = atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4));
+  return Array.from({ length: n }, (_, i) => !!((bin.charCodeAt(i >> 3) || 0) & (1 << (i & 7))));
+}
+function syncEncode() {
+  const cids = SYNC_CHARS(), kids = SYNC_KIBO();
+  const groups = {};
+  for (const key of FOUND) { const [p, id] = key.split(":"); const boss = id[0] === "b"; const n = Number(boss ? id.slice(1) : id); if (!Number.isFinite(n)) continue; (groups[p + (boss ? "b" : "")] ||= []).push(n); }
+  const found = Object.entries(groups).map(([g, ns]) => { ns.sort((a, b) => a - b); let prev = 0; return g + ":" + ns.map((n) => { const d = (n - prev).toString(36); prev = n; return d; }).join("."); }).join("!");
+  return ["1", cids.length + "." + bitsTo64(cids.map((id) => OWNED.has(id))), KMODE[0] + kids.length + "." + bitsTo64(kids.map(hasKibo)), found].join("~");
+}
+function syncDecode(code) {
+  const [v, c, k, f = ""] = code.split("~");
+  if (v !== "1" || !c || !k) throw new Error("bad");
+  const out = { chars: null, kibo: null, mode: k[0] === "m" ? "miss" : "have", found: new Set() };
+  const cids = SYNC_CHARS(), kids = SYNC_KIBO();
+  const [cn, cb] = c.split("."), [kn, kb] = k.slice(1).split(".");
+  if (+cn === cids.length) out.chars = new Set(cids.filter((_, i) => bitsFrom64(cb, cids.length)[i]));
+  if (+kn === kids.length) { const bits = bitsFrom64(kb, kids.length); out.kibo = new Set(kids.filter((_, i) => bits[i])); }
+  for (const grp of f.split("!").filter(Boolean)) {
+    const [g, list] = grp.split(":"); const boss = g.endsWith("b"); const p = boss ? g.slice(0, -1) : g; let n = 0;
+    for (const d of (list || "").split(".").filter(Boolean)) { n += parseInt(d, 36); out.found.add(`${p}:${boss ? "b" : ""}${n}`); }
+  }
+  return out;
+}
+function loadQr() {
+  if (window.qrcode) return Promise.resolve();
+  return new Promise((ok, fail) => { const s = document.createElement("script"); s.src = "https://unpkg.com/qrcode-generator@1.4.4/qrcode.js"; s.integrity = "sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k"; s.crossOrigin = "anonymous"; s.onload = ok; s.onerror = fail; document.head.appendChild(s); });
+}
+async function showSyncSend() {
+  const code = syncEncode();
+  const link = location.origin + location.pathname + "#sync=" + code;
+  openDrawer(`
+    <div class="head"><h2>다른 기기로 옮기기</h2><button class="btn small close" type="button">닫기</button></div>
+    <p style="margin:0">이 기기의 표시를 휴대폰(또는 다른 PC)으로 옮겨요. 휴대폰 카메라로 QR을 찍거나, 링크를 카톡 ‘나에게 보내기’ 등으로 보내서 열면 돼요.</p>
+    <dl><dt>가진 캐릭터</dt><dd>${OWNED.size}명</dd><dt>가진 키보</dt><dd>${ownedKiboCount()}/${G.kibo.length}종 <span class="muted small">(${KMODE === "have" ? "가진 것에 ✓" : "없는 것에만 ✕"} 방식)</span></dd><dt>지도 찾음</dt><dd>${FOUND.size}개</dd></dl>
+    <div id="syncQr" style="display:grid;place-items:center;background:#fff;border-radius:12px;padding:12px;min-height:120px"><span class="muted small">QR 만드는 중…</span></div>
+    <div class="row"><button class="btn" type="button" id="syncCopy">링크 복사</button>${navigator.share ? `<button class="btn" type="button" id="syncShare">공유하기</button>` : ""}</div>
+    <p class="src" style="margin:0">기록은 링크 안에만 들어 있고 어디에도 저장되지 않아요. 받는 기기에서 ‘이걸로 바꾸기’ 또는 ‘합치기’를 고를 수 있어요. 숙제 체크는 매일 초기화되니까 옮기지 않아요.</p>`);
+  $("#syncCopy").addEventListener("click", async (e) => { try { await navigator.clipboard.writeText(link); e.target.textContent = "복사했어요"; } catch (err) { prompt("이 링크를 복사하세요", link); } });
+  if ($("#syncShare")) $("#syncShare").addEventListener("click", () => navigator.share({ title: "아주르 프로밀리아 도우미 기록", url: link }).catch(() => {}));
+  try {
+    await loadQr();
+    const q = qrcode(0, "L"); q.addData(link); q.make();
+    $("#syncQr").innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+    const svg = $("#syncQr svg"); svg.style.width = "min(300px, 100%)"; svg.style.height = "auto";
+  } catch (err) { $("#syncQr").innerHTML = `<span class="muted small">QR을 만들지 못했어요. 링크 복사를 써 주세요.</span>`; }
+}
+function showSyncReceive(code) {
+  let d; try { d = syncDecode(code); } catch (e) { openDrawer(`<div class="head"><h2>기록 받기</h2><button class="btn small close" type="button">닫기</button></div><p>링크가 잘렸거나 잘못됐어요. 보내는 기기에서 다시 복사해 주세요.</p>`); return; }
+  const stale = !d.chars || !d.kibo;
+  openDrawer(`
+    <div class="head"><h2>다른 기기에서 온 기록</h2><button class="btn small close" type="button">닫기</button></div>
+    <dl>
+      <dt>가진 캐릭터</dt><dd>${d.chars ? d.chars.size + "명" : "<span class='muted'>못 읽음</span>"} <span class="muted small">(이 기기 ${OWNED.size}명)</span></dd>
+      <dt>가진 키보</dt><dd>${d.kibo ? d.kibo.size + "종" : "<span class='muted'>못 읽음</span>"} <span class="muted small">(이 기기 ${ownedKiboCount()}종)</span></dd>
+      <dt>지도 찾음</dt><dd>${d.found.size}개 <span class="muted small">(이 기기 ${FOUND.size}개)</span></dd>
+    </dl>
+    ${stale ? `<p class="small" style="margin:0;color:var(--warn)">두 기기의 사이트 버전이 달라서 일부를 못 읽었어요. 양쪽 다 새로고침한 뒤 다시 보내면 돼요. 읽은 것만 옮겨져요.</p>` : ""}
+    <div class="row"><button class="btn" type="button" data-sync="replace">이걸로 바꾸기</button><button class="btn" type="button" data-sync="merge">합치기</button></div>
+    <p class="src" style="margin:0">바꾸기: 이 기기 표시를 지우고 받은 기록으로 바꿔요. 합치기: 양쪽에서 가졌다고·찾았다고 표시한 걸 모두 남겨요.</p>`);
+  drawer.addEventListener("click", function onClick(e) {
+    const b = e.target.closest("[data-sync]"); if (!b) return;
+    drawer.removeEventListener("click", onClick);
+    const merge = b.dataset.sync === "merge";
+    if (d.chars) { OWNED = merge ? new Set([...OWNED, ...d.chars]) : d.chars; saveOwned(); }
+    if (d.kibo) {
+      const own = merge ? new Set([...G.kibo.map((k) => k.id).filter(hasKibo), ...d.kibo]) : d.kibo;
+      if (!merge) KMODE = d.mode;
+      KMARK = new Set(G.kibo.map((k) => k.id).filter((id) => (KMODE === "have") === own.has(id)));
+      saveKibo();
+    }
+    FOUND = merge ? new Set([...FOUND, ...d.found]) : d.found; LS.set("found", [...FOUND]);
+    location.reload();
+  });
+}
+function takeSyncHash() {
+  if (!location.hash.startsWith("#sync=")) return;
+  const code = decodeURIComponent(location.hash.slice(6));
+  history.replaceState(null, "", location.pathname + location.search + "#home");
+  route(); showSyncReceive(code);
+}
+$("#syncBtn").addEventListener("click", showSyncSend);
+window.addEventListener("hashchange", takeSyncHash);
 route();
+takeSyncHash();
 </script>
 </body>
 </html>
