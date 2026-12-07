@@ -56,6 +56,7 @@ async function load(name) {
     const want = anchors[s.name["zh-CN"]];
     if (want && koKibo.get(s.id) !== want) warn.push(`키보 이름 어긋남: ${s.name["zh-CN"]} → ${koKibo.get(s.id)} (기대 ${want})`);
   }
+  const rates = (str) => { const m = Object.fromEntries(String(str || "").split("|").map((p) => p.split("#").map(Number))); return [1, 2, 3, 4, 5].map((i) => m[i] || 0); };
   const kibo = [];
   for (const src of sources) {
     const sp = species.get(src.id) || {};
@@ -73,6 +74,9 @@ async function load(name) {
       scenes: [...scenes].filter((x) => ko.scenes[x]).map(Number),
       egg: (src.eggs || []).length > 0, boss: (src.bosses || []).length > 0, catchable: !!src.catchable,
       special: !!src.codex_suffix,
+      // 특수 개체 확률 (100만 분율): [이색, 반짝, 이색반짝, 별빛, 별빛반짝]. d = 05:00 일일 갱신으로 나올 때, o = 그 밖의 재등장.
+      rate: src.refresh && src.refresh.daily ? { d: rates(src.refresh.daily), o: rates(src.refresh.once) } : null,
+      areas: [...new Set([...(src.wild || []), ...(src.fights || [])].map((w) => w.region).filter(Boolean))],
     });
   }
   const missingKo = kibo.filter((k) => !k.ko).length;

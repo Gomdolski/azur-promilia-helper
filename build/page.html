@@ -43,7 +43,7 @@ button { cursor: pointer; }
 a { color: var(--accent); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .wrap { max-width: 1100px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
-header.bar { position: sticky; top: 0; z-index: 5; background: var(--surface); border-bottom: 1px solid var(--line); padding-top: env(safe-area-inset-top); }
+header.bar { position: sticky; top: 0; z-index: 1100; background: var(--surface); border-bottom: 1px solid var(--line); padding-top: env(safe-area-inset-top); }
 .bar .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-top: 12px; }
 .brand { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
 .brand h1 { font-family: var(--font-display); font-size: 22px; margin: 0; letter-spacing: -0.01em; }
@@ -105,8 +105,8 @@ table.list tr.click { cursor: pointer; }
 table.list tr.click:hover td { background: var(--sunk); }
 .tablewrap { overflow-x: auto; }
 /* drawer */
-.drawer-bg { position: fixed; inset: 0; background: rgba(8, 12, 20, .45); z-index: 20; }
-.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(460px, 100vw); background: var(--surface); border-left: 1px solid var(--line); z-index: 21; overflow-y: auto; padding: 18px 18px calc(28px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; }
+.drawer-bg { position: fixed; inset: 0; background: rgba(8, 12, 20, .45); z-index: 1200; }
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(460px, 100vw); background: var(--surface); border-left: 1px solid var(--line); z-index: 1201; overflow-y: auto; padding: 18px 18px calc(28px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; }
 .drawer[hidden], .drawer-bg[hidden] { display: none; }
 .drawer .head { display: flex; align-items: flex-start; gap: 10px; }
 .drawer .head h2 { flex: 1; }
@@ -161,6 +161,23 @@ footer p { margin: 4px 0; }
 .chain .cur { font-weight: 700; }
 .kv { display: flex; flex-wrap: wrap; gap: 6px; }
 .empty { color: var(--muted); padding: 20px 0; text-align: center; }
+/* map */
+#mapbox { height: min(72vh, 680px); border-radius: var(--r); border: 1px solid var(--line); background: var(--sunk); }
+.leaflet-container { font: inherit; background: var(--sunk); }
+.leaflet-popup-content { margin: 10px 12px; font-size: 13px; line-height: 1.5; }
+.leaflet-popup-content b { font-size: 14px; }
+.region-label { background: rgba(15, 20, 32, .72); color: #fff; border: 0; box-shadow: none; font-weight: 700; font-size: 12px; padding: 1px 7px; border-radius: 6px; }
+.region-label::before { display: none; }
+.layers { display: flex; flex-wrap: wrap; gap: 6px; }
+.layers label { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px 3px 7px; border: 1px solid var(--line); border-radius: 999px; font-size: 13px; cursor: pointer; background: var(--surface); }
+.layers input { margin: 0; accent-color: var(--accent); }
+.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: 0 0 auto; border: 1.5px solid rgba(0,0,0,.35); }
+.goal { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 5px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+.goal:last-child { border-bottom: 0; }
+.goal .n { font-family: var(--font-mono); font-size: 13px; text-align: right; }
+.goal .sub { grid-column: 1 / -1; font-size: 13px; color: var(--muted); }
+.prog-done { color: var(--good); font-weight: 700; }
+.shiny { color: var(--warn); font-weight: 700; }
 </style>
 </head>
 <body>
@@ -169,7 +186,7 @@ footer p { margin: 4px 0; }
     <div class="brand"><h1>아주르 프로밀리아 도우미</h1><span class="sub">한국 서버 · 비공식</span></div>
     <div class="tools"><button class="btn small" id="themeBtn" type="button">테마</button></div>
     <nav class="tabs" id="tabs" aria-label="메뉴">
-      <a href="#home">오늘</a><a href="#chars">캐릭터</a><a href="#kibo">키보</a><a href="#tier">티어표</a>
+      <a href="#home">오늘</a><a href="#chars">캐릭터</a><a href="#kibo">키보</a><a href="#map">지도·탐색</a><a href="#tier">티어표</a>
       <a href="#party">파티 추천</a><a href="#todo">숙제</a><a href="#events">이벤트·픽업</a><a href="#guide">쿠폰·가이드</a>
     </nav>
   </div>
@@ -181,6 +198,7 @@ footer p { margin: 4px 0; }
   <section class="view" id="v-home"></section>
   <section class="view" id="v-chars" hidden></section>
   <section class="view" id="v-kibo" hidden></section>
+  <section class="view" id="v-map" hidden></section>
   <section class="view" id="v-tier" hidden></section>
   <section class="view" id="v-party" hidden></section>
   <section class="view" id="v-todo" hidden></section>
@@ -252,7 +270,7 @@ function evStatus(e, now = Date.now()) {
 }
 
 // ---------- routing ----------
-const VIEWS = ["home", "chars", "kibo", "tier", "party", "todo", "events", "guide"];
+const VIEWS = ["home", "chars", "kibo", "map", "tier", "party", "todo", "events", "guide"];
 const rendered = {};
 function route() {
   const h = (location.hash || "#home").slice(1).split("/")[0];
@@ -346,11 +364,14 @@ function showKibo(id) {
       <dt>농장 작업</dt><dd>${k.works.length ? k.works.map(([w, sc]) => `<span class="chip">${esc(N.works[String(w)] || w)}${sc ? ` <span class="mono">${sc}</span>` : ""}</span>`).join(" ") : "<span class='muted'>-</span>"}</dd>
       <dt>사는 곳</dt><dd>${where.length ? esc(where.join(", ")) : "<span class='muted'>-</span>"}</dd>
       <dt>얻는 법</dt><dd>${ways.length ? esc(ways.join(" · ")) : "<span class='muted'>-</span>"}</dd>
+      ${k.areas && k.areas.length ? `<dt>나오는 지역</dt><dd>${esc(k.areas.map(regionName).filter(Boolean).join(", "))} <a href="#map/${planeOfRegion(k.areas[0]) || "100000"}/k${k.id}" onclick="closeDrawer()">지도에서 보기</a></dd>` : ""}
+      ${k.rate ? `<dt>반짝 확률</dt><dd><span class="shiny">${pct(shinyPm(k))}</span> <span class="small muted">(05:00 갱신 때 · ${oneIn(shinyPm(k))})</span><br><span class="small">그 밖에 다시 나올 때 ${pct(shinyPm(k, "o"))}</span></dd>
+      <dt>다른 모습</dt><dd class="small">별빛 ${pct(k.rate.d[3] + k.rate.d[4])} · ${k.rate.d[0] ? `이색 ${pct(k.rate.d[0] + k.rate.d[2])}` : "이색 없음"} <span class="muted">(05:00 갱신 기준)</span></dd>` : ""}
       <dt>다른 이름</dt><dd class="muted small">${esc(k.ja)} · ${esc(k.zh)}</dd>
     </dl>
     ${partnerOf.length ? `<div class="panel"><h3>인연 캐릭터</h3><div class="members">${partnerOf.map((c) => charChip(c.id)).join("")}</div></div>` : ""}
     <div class="panel"><h3>이 키보를 추천하는 캐릭터</h3>${recBy.length ? `<ul style="margin:0;padding-left:18px">${recBy.map(([cid, why]) => `<li>${charChip(cid)} <span class="small">${esc(why)}</span></li>`).join("")}</ul>` : `<p class="muted small" style="margin:0">추천 목록에 아직 없어요.</p>`}</div>
-    <p class="src">농장 작업 숫자는 그 작업의 최고 효율 점수예요. 서식지·획득 경로는 게임 데이터 기준이라 실제 출현은 날씨·시간에 따라 달라질 수 있어요.</p>
+    <p class="src">반짝 확률은 게임 데이터의 출현 가중치(반짝 + 이색반짝 + 별빛반짝)를 그대로 옮긴 값이고, 탐색 레벨 보너스는 빠져 있어요. 농장 작업 숫자는 그 작업의 최고 효율 점수예요. 서식지·획득 경로는 게임 데이터 기준이라 실제 출현은 날씨·시간에 따라 달라질 수 있어요.</p>
   `);
 }
 
@@ -403,7 +424,7 @@ function drawChars() {
 }
 document.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.matches(".card[data-char]")) { e.preventDefault(); showChar(e.target.dataset.char); } });
 
-const KF = { el: "all", stage: "all", work: "all", way: "all", q: "" };
+const KF = { el: "all", stage: "all", work: "all", way: "all", sort: "no", q: "" };
 RENDER.kibo = () => {
   const v = $("#v-kibo");
   if (!rendered.kibo) {
@@ -416,14 +437,16 @@ RENDER.kibo = () => {
         <div class="row"><span class="lbl">단계</span><div class="seg" data-f="stage"></div></div>
         <div class="row"><span class="lbl">농장</span><div class="seg" data-f="work"></div></div>
         <div class="row"><span class="lbl">얻는 법</span><div class="seg" data-f="way"></div></div>
+        <div class="row"><span class="lbl">정렬</span><div class="seg" data-f="sort"></div></div>
       </div>
-      <div class="panel tablewrap" style="padding:0 8px"><table class="list"><thead><tr><th>No.</th><th>이름</th><th>속성</th><th>단계</th><th>농장 작업</th><th>추천</th></tr></thead><tbody id="klist"></tbody></table></div>
+      <div class="panel tablewrap" style="padding:0 8px"><table class="list"><thead><tr><th>No.</th><th>이름</th><th>속성</th><th>단계</th><th>농장 작업</th><th>반짝</th><th>추천</th></tr></thead><tbody id="klist"></tbody></table></div>
       <p class="src">한국어 이름: 나무위키 키보 문서 · 게임 데이터: <a href="https://github.com/X-Zero-L/AzurPromiliaData" target="_blank" rel="noopener">AzurPromiliaData</a> (일본·중국 클라이언트 ${esc(G.at)} 기준)</p>`;
     const opts = {
       el: [["all", "전체"], ...Object.entries(N.elements).filter(([k]) => k !== "0")],
       stage: [["all", "전체"], ["1", "유년기"], ["2", "성장기"], ["3", "성숙기"], ["4", "초월체"]],
       work: [["all", "전체"], ...Object.entries(N.works)],
-      way: [["all", "전체"], ["egg", "알"], ["boss", "보스"], ["rec", "추천 키보만"]],
+      way: [["all", "전체"], ["wild", "필드에서 잡기"], ["egg", "알"], ["boss", "보스"], ["odd", "이색 있음"], ["rec", "추천 키보만"]],
+      sort: [["no", "도감 번호순"], ["shiny", "반짝 확률 높은 순"]],
     };
     for (const seg of v.querySelectorAll(".seg[data-f]")) {
       const f = seg.dataset.f;
@@ -442,8 +465,10 @@ function drawKibo() {
   const list = G.kibo.filter((k) =>
     (KF.el === "all" || k.el.map(String).includes(KF.el)) && (KF.stage === "all" || String(k.stage) === KF.stage) &&
     (KF.work === "all" || k.works.some(([w]) => String(w) === KF.work)) &&
-    (KF.way === "all" || (KF.way === "egg" && k.egg) || (KF.way === "boss" && k.boss) || (KF.way === "rec" && REC_COUNT.get(k.ko))) &&
+    (KF.way === "all" || (KF.way === "egg" && k.egg) || (KF.way === "boss" && k.boss) || (KF.way === "rec" && REC_COUNT.get(k.ko)) ||
+      (KF.way === "wild" && k.areas && k.areas.length) || (KF.way === "odd" && k.rate && k.rate.d[0])) &&
     (!q || [k.ko, k.ja, k.zh, String(k.no)].some((n) => n && String(n).toLowerCase().includes(q))));
+  if (KF.sort === "shiny") list.sort((a, b) => shinyPm(b) - shinyPm(a) || (a.no || 0) - (b.no || 0));
   $("#klist").innerHTML = list.length ? list.map((k) => `
     <tr class="click" data-id="${k.id}" tabindex="0">
       <td class="mono muted">${k.no ?? "-"}${esc(k.suf)}</td>
@@ -451,10 +476,172 @@ function drawKibo() {
       <td><span class="row">${elChipList(k.el)}</span></td>
       <td class="small">${esc(N.stages[String(k.stage)] || "-")}</td>
       <td class="small">${k.works.map(([w]) => esc(N.works[String(w)] || w)).join(", ") || "-"}</td>
+      <td class="small mono">${k.rate ? pct(shinyPm(k)) : ""}</td>
       <td class="small">${REC_COUNT.get(k.ko) ? `<span class="tag">${REC_COUNT.get(k.ko)}명</span>` : ""}</td>
-    </tr>`).join("") : `<tr><td colspan="6" class="empty">조건에 맞는 키보가 없어요.</td></tr>`;
+    </tr>`).join("") : `<tr><td colspan="7" class="empty">조건에 맞는 키보가 없어요.</td></tr>`;
 }
 document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches("tr[data-id]")) showKibo(e.target.dataset.id); });
+
+// ---------- 반짝 확률 (100만 분율 → %) ----------
+// rate.d / rate.o = [이색, 반짝, 이색반짝, 별빛, 별빛반짝]; 반짝(플래티넘 인자)이 붙는 건 반짝·이색반짝·별빛반짝.
+const shinyPm = (k, w = "d") => k.rate ? k.rate[w][1] + k.rate[w][2] + k.rate[w][4] : 0;
+const pct = (pm) => pm ? `${(pm / 1e4).toFixed(3).replace(/0+$/, "").replace(/\.$/, "")}%` : "0%";
+const oneIn = (pm) => pm ? `약 ${Math.round(1e6 / pm).toLocaleString("ko-KR")}마리에 1번` : "";
+const regionName = (id) => N.regions[String(id)] || "";
+const planeOfRegion = (id) => String(id).startsWith("101") ? "101000" : String(id).startsWith("100") ? "100000" : null;
+
+// ---------- 지도·탐색 ----------
+const MAP_CATS = [
+  ["star_node", "성맥 노드", "#d64bd6"], ["simple_node", "간이 성맥 노드", "#e59be5"], ["chest", "보물상자(고정)", "#f39c1f"],
+  ["wumi", "우미", "#ffffff"], ["astraxiom", "별의 율동", "#5fd3f3"], ["kibo_puzzle", "키보 퍼즐", "#8bd450"],
+  ["challenge", "탐색 도전", "#f4e04d"], ["kibo_egg", "키보 알 둥지", "#ff8fb1"], ["collection_building", "채집 시설", "#b0855a"],
+  ["boss1", "강적 보스", "#e0412f"], ["boss2", "정예 보스", "#ff8a65"], ["shop", "상인", "#4f7df0"], ["portal", "지역 이동", "#9aa3b5"],
+];
+const MAP_ON_DEFAULT = ["star_node", "chest", "wumi", "astraxiom", "kibo_puzzle", "boss1", "boss2"];
+const MS = { plane: "100000", on: new Set(LS.get("map-layers", MAP_ON_DEFAULT)), hideFound: false, kibo: null };
+let FOUND = new Set(LS.get("found", []));
+let MAPDATA = null, LMAP = null, LTILES = null, LLAYER = null, LKIBO = null;
+function loadLeaflet() {
+  if (window.L) return Promise.resolve();
+  return new Promise((ok, fail) => {
+    const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+    l.integrity = "sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="; l.crossOrigin = ""; document.head.appendChild(l);
+    const s = document.createElement("script"); s.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+    s.integrity = "sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="; s.crossOrigin = ""; s.onload = ok; s.onerror = fail; document.head.appendChild(s);
+  });
+}
+const ll = ([u, v]) => [-v, u];
+RENDER.map = async () => {
+  const v = $("#v-map");
+  const [, hp, hk] = (location.hash || "").slice(1).split("/");
+  if (hp && N.planes[hp]) MS.plane = hp;
+  if (hk) MS.kibo = hk.replace(/^k/, "");
+  if (!rendered.map) {
+    v.innerHTML = `
+      <div><h2>지도 · 탐색 목표</h2><p class="lead">게임 데이터에서 꺼낸 지도예요. 키보가 나오는 자리, 상자·우미·퍼즐 같은 탐색 목표, 보스 위치를 볼 수 있어요. 점을 누르고 ‘찾음’을 표시하면 아래 지역별 진행도에 반영돼요(이 브라우저에만 저장).</p></div>
+      <div class="panel filters">
+        <div class="row"><span class="lbl">지도</span><div class="seg" id="mPlane"></div></div>
+        <div class="row" style="align-items:flex-start"><span class="lbl">표시</span><div class="layers" id="mLayers"></div></div>
+        <div class="row"><span class="lbl">키보</span><input type="search" id="mKibo" list="mKiboList" placeholder="키보 이름으로 자리 찾기" aria-label="키보 위치 찾기"><datalist id="mKiboList"></datalist><button class="btn small" type="button" id="mKiboClear">지우기</button></div>
+        <div class="row"><label class="small"><input type="checkbox" id="mHide"> 찾음 표시한 건 숨기기</label><span class="muted small" id="mInfo"></span></div>
+      </div>
+      <div id="mapbox"><p class="empty">지도를 불러오는 중…</p></div>
+      <p class="src">빨간 점 = 그냥 돌아다니는 키보, 노란 점 = 싸워서 이긴 뒤 스타링크하는 키보. 보물상자는 처음부터 놓여 있는 것만 있어요(퍼즐·도전 보상 상자는 빠짐). 지역 이름은 공식 한국어 표기를 못 찾아 일본·중국 이름을 옮긴 임시 이름이에요.</p>
+      <div id="mGoals"></div>`;
+    $("#mPlane").innerHTML = Object.entries(N.planes).map(([id, n]) => `<button type="button" data-v="${id}" aria-pressed="${MS.plane === id}">${esc(n)}</button>`).join("");
+    $("#mPlane").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; MS.plane = b.dataset.v; history.replaceState(null, "", "#map/" + MS.plane + (MS.kibo ? "/k" + MS.kibo : "")); drawMap(true); });
+    $("#mLayers").addEventListener("change", (e) => { const c = e.target.dataset.cat; if (!c) return; e.target.checked ? MS.on.add(c) : MS.on.delete(c); LS.set("map-layers", [...MS.on]); drawMarkers(); });
+    $("#mHide").addEventListener("change", (e) => { MS.hideFound = e.target.checked; drawMarkers(); });
+    $("#mKiboList").innerHTML = G.kibo.filter((k) => k.ko && k.areas && k.areas.length).map((k) => `<option value="${esc(k.ko)}">`).join("");
+    $("#mKibo").addEventListener("change", (e) => { const k = KB_BY_KO.get(e.target.value.trim()); if (!k) return; MS.kibo = k.id; const p = k.areas.map(planeOfRegion).find(Boolean); const vp = MAPDATA && MAPDATA.kibo[MS.plane] && MAPDATA.kibo[MS.plane][k.id] ? MS.plane : (p || MS.plane); if (vp !== MS.plane) { MS.plane = vp; drawMap(true); } else drawKiboSpots(true); history.replaceState(null, "", `#map/${MS.plane}/k${k.id}`); });
+    $("#mKiboClear").addEventListener("click", () => { MS.kibo = null; $("#mKibo").value = ""; drawKiboSpots(); history.replaceState(null, "", "#map/" + MS.plane); });
+    try {
+      await loadLeaflet();
+      MAPDATA = await (await fetch("maps/data.json?v=" + encodeURIComponent(VERSION ? VERSION.v : ""))).json();
+    } catch (err) { $("#mapbox").innerHTML = `<p class="empty">지도를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.</p>`; return; }
+    $("#mapbox").innerHTML = "";
+    LMAP = L.map("mapbox", { crs: L.CRS.Simple, minZoom: -1, zoomSnap: 0.5, preferCanvas: true, attributionControl: false });
+    // Leaflet stops clicks inside popups from bubbling, so the popup's buttons get their own handler.
+    LMAP.on("popupopen", (ev) => {
+      ev.popup.getElement().addEventListener("click", (e) => {
+        const f = e.target.closest("[data-found]");
+        if (f) { const key = f.dataset.found; FOUND.has(key) ? FOUND.delete(key) : FOUND.add(key); LS.set("found", [...FOUND]); LMAP.closePopup(); drawMarkers(); drawGoals(); return; }
+        const k = e.target.closest("[data-kibo]"); if (k) showKibo(k.dataset.kibo);
+      });
+    });
+  }
+  if (!MAPDATA) return;
+  for (const b of $("#mPlane").children) b.setAttribute("aria-pressed", b.dataset.v === MS.plane);
+  if (MS.kibo && KB.get(MS.kibo)) $("#mKibo").value = kiboName(KB.get(MS.kibo));
+  drawMap(true);
+  setTimeout(() => LMAP && LMAP.invalidateSize(), 50);
+};
+function objList(cat) {
+  const d = MAPDATA, p = MS.plane;
+  if (cat === "boss1" || cat === "boss2") return d.bosses.filter((b) => b.plane === p && b.t === (cat === "boss1" ? 1 : 2)).map((b) => ({ key: `${p}:b${b.id}`, uv: b.uv, b }));
+  if (cat === "shop") return d.shops.filter((s) => s.plane === p).map((s, i) => ({ key: `${p}:s${i}`, uv: s.uv, s }));
+  return ((d.objs[p] || {})[cat] || []).map(([id, u, v, r]) => ({ key: `${p}:${id}`, uv: [u, v], r }));
+}
+function drawMap(fit) {
+  const p = MAPDATA.planes.find((x) => x.id === MS.plane);
+  for (const b of $("#mPlane").children) b.setAttribute("aria-pressed", b.dataset.v === MS.plane);
+  if (LTILES) LTILES.remove();
+  LMAP.setMaxZoom(p.zmax + 2);
+  LTILES = L.tileLayer(`maps/${p.id}/{z}/{x}_{y}.webp`, { tileSize: 512, minZoom: -2, minNativeZoom: 0, maxNativeZoom: p.zmax, noWrap: true, bounds: [[-512, 0], [0, 512]] }).addTo(LMAP);
+  LMAP.setMaxBounds([[-640, -128], [128, 640]]);
+  if (fit) LMAP.fitBounds([[-512, 0], [0, 512]]);
+  $("#mLayers").innerHTML = MAP_CATS.map(([c, n, col]) => { const cnt = objList(c).length; return cnt ? `<label><input type="checkbox" data-cat="${c}" ${MS.on.has(c) ? "checked" : ""}><span class="dot" style="background:${col}"></span>${esc(n)} <span class="muted mono">${cnt}</span></label>` : ""; }).join("");
+  drawMarkers(); drawKiboSpots(true); drawGoals();
+}
+function popupFor(cat, o) {
+  const name = (MAP_CATS.find((x) => x[0] === cat) || [])[1] || "";
+  let body = `<b>${esc(name)}</b>`;
+  if (o.b) { const k = o.b.kibo && KB.get(o.b.kibo); body = `<b>${esc(k ? kiboName(k) : o.b.ja)}</b> <span class="muted">${o.b.t === 1 ? "강적" : "정예"}</span><br>${elChipList(o.b.el)}${k ? `<br><button type="button" class="linkish" data-kibo="${k.id}">키보 정보</button>` : ""}`; }
+  if (o.s) body += o.s.ja ? `<br><span class="muted">${esc(o.s.ja)}</span>` : "";
+  if (o.r) body += `<br><span class="muted">${esc(regionName(o.r))}</span>`;
+  if (!o.s) body += `<br><button type="button" class="btn small" style="margin-top:6px" data-found="${o.key}">${FOUND.has(o.key) ? "찾음 취소" : "찾음 표시"}</button>`;
+  return body;
+}
+function drawMarkers() {
+  if (LLAYER) LLAYER.remove();
+  LLAYER = L.layerGroup().addTo(LMAP);
+  for (const r of MAPDATA.regions.filter((r) => r.plane === MS.plane)) {
+    if (r.poly.length > 2) L.polygon(r.poly.map(ll), { color: "#ffffff", weight: 1.5, opacity: .7, fill: false, interactive: false, dashArray: "4 4" }).addTo(LLAYER);
+    L.tooltip({ permanent: true, direction: "center", className: "region-label" }).setLatLng(ll(r.c)).setContent(esc(r.ko)).addTo(LLAYER);
+  }
+  let shown = 0;
+  for (const [c, , col] of MAP_CATS) {
+    if (!MS.on.has(c)) continue;
+    for (const o of objList(c)) {
+      const done = FOUND.has(o.key);
+      if (done && MS.hideFound) continue;
+      const big = c.startsWith("boss") || c === "star_node" || c === "shop";
+      L.circleMarker(ll(o.uv), { radius: big ? 7 : 5, color: "#1b1b1b", weight: 1.5, fillColor: col, fillOpacity: done ? .25 : .95, opacity: done ? .35 : 1 })
+        .bindPopup(() => popupFor(c, o)).addTo(LLAYER);
+      shown++;
+    }
+  }
+  $("#mInfo").textContent = `점 ${shown}개 표시 중`;
+}
+function drawKiboSpots(fit) {
+  if (LKIBO) LKIBO.remove();
+  LKIBO = L.layerGroup().addTo(LMAP);
+  if (!MS.kibo) return;
+  const k = KB.get(MS.kibo); if (!k) return;
+  const pts = (MAPDATA.kibo[MS.plane] || {})[k.id] || [];
+  for (const [u, v, kind] of pts) L.circleMarker(ll([u, v]), { radius: 6, color: "#111", weight: 2, fillColor: kind ? "#ffd400" : "#ff2d2d", fillOpacity: 1 }).bindPopup(`<b>${esc(kiboName(k))}</b><br>${kind ? "싸워서 이긴 뒤 스타링크" : "돌아다니는 키보"}`).addTo(LKIBO);
+  const other = Object.keys(MAPDATA.kibo).filter((p) => p !== MS.plane && MAPDATA.kibo[p][k.id]).map((p) => N.planes[p]);
+  $("#mInfo").textContent = pts.length ? `${kiboName(k)} 자리 ${pts.length}곳${other.length ? ` · ${other.join(", ")}에도 있어요` : ""}` : `${kiboName(k)}: 이 지도에는 없어요${other.length ? ` (${other.join(", ")}에 있어요)` : " (알·보스·이벤트로 얻는 키보일 수 있어요)"}`;
+  if (fit && pts.length) { LMAP.fitBounds(L.latLngBounds(pts.map(([u, v]) => ll([u, v]))).pad(0.15), { maxZoom: 2 }); if (LMAP.getZoom() < 0) LMAP.setZoom(0); }
+}
+function drawGoals() {
+  const box = $("#mGoals"); if (!box || !MAPDATA) return;
+  const regs = MAPDATA.regions.filter((r) => r.plane === MS.plane);
+  if (!regs.length) { box.innerHTML = ""; return; }
+  const found = (cat, rid) => { const all = ((MAPDATA.objs[MS.plane] || {})[cat] || []).filter((o) => String(o[3]) === String(rid)); return [all.filter((o) => FOUND.has(`${MS.plane}:${o[0]}`)).length, all.length]; };
+  const prog = (cat, rid) => { const [a, b] = found(cat, rid); return b ? `<span class="${a === b ? "prog-done" : ""}">${a}/${b}</span>` : "-"; };
+  const kList = (ids) => ids.map((id) => KB.get(id)).filter(Boolean).map(kiboLink).join(", ");
+  const lv = MAPDATA.levels[MS.plane] || [];
+  box.innerHTML = `
+    ${lv.length ? `<div class="panel"><h3>${esc(N.planes[MS.plane])} 탐색 레벨 보상</h3><p class="small muted" style="margin:0 0 8px">탐색 목표를 채우면 경험치가 쌓여 이 지도의 탐색 레벨이 올라요. 레벨에 따라 열리는 기능:</p><div class="kv">${lv.map(([l, t]) => `<span class="chip">Lv.${l} ${esc(t)}</span>`).join("")}</div></div>` : ""}
+    <div class="grid2">${regs.map((r) => { const g = MAPDATA.goals[r.id] || { count: {} }; return `
+      <div class="panel"><h3>${esc(r.ko)} <span class="muted small">${esc(r.ja)}</span></h3>
+        <div class="goal"><span>성맥 노드 활성화</span><span class="n">${prog("star_node", r.id)}</span></div>
+        ${g.simple ? `<div class="goal"><span>간이 성맥 노드</span><span class="n">${prog("simple_node", r.id)}</span></div>` : ""}
+        <div class="goal"><span>키보 퍼즐</span><span class="n">${prog("kibo_puzzle", r.id)}</span></div>
+        <div class="goal"><span>우미 찾기</span><span class="n">${prog("wumi", r.id)}</span></div>
+        <div class="goal"><span>별의 율동</span><span class="n">${prog("astraxiom", r.id)}</span></div>
+        <div class="goal"><span>탐색 도전</span><span class="n">${prog("challenge", r.id)}</span></div>
+        <div class="goal"><span>보물상자(고정)</span><span class="n">${prog("chest", r.id)}</span></div>
+        ${g.photo ? `<div class="goal"><span>경관 포인트 사진</span><span class="n">${g.photo}곳</span></div>` : ""}
+        ${g.elite ? `<div class="goal"><span>정예 도전</span><span class="n">${g.elite}번</span></div>` : ""}
+        ${g.build && g.build.length ? `<div class="goal"><span>시설 짓기</span><span class="n">${g.build.length}</span><span class="sub">${esc(g.build.join(", "))}</span></div>` : ""}
+        ${g.boss && g.boss.length ? `<div class="goal"><span>강적 도전</span><span class="n">${g.boss.length}</span><span class="sub">${g.boss.map((id) => KB.get(id) ? kiboLink(KB.get(id)) : esc(id)).join(", ")}</span></div>` : ""}
+        ${g.kibo && g.kibo.length ? `<div class="goal"><span>스타링크할 키보</span><span class="n">${g.kibo.length}종</span><span class="sub">${kList(g.kibo)}</span></div>` : ""}
+        ${g.special && g.special.length ? `<div class="goal"><span>특별 키보 스타링크</span><span class="n">${g.special.length}</span><span class="sub">${kList(g.special)}</span></div>` : ""}
+      </div>`; }).join("")}</div>
+    <p class="src">탐색 목표 목록은 중국판 데이터의 탐색 표(explore) 기준이고, 찾은 개수는 지도에서 ‘찾음 표시’를 한 것만 세요. 게임 안 숫자와 조금 다를 수 있어요.</p>`;
+}
 
 RENDER.tier = () => {
   if (rendered.tier) return;

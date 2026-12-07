@@ -15,7 +15,7 @@ const game = read("src/game.json");
 const names = read("names_ko.json");
 const data = {
   game,
-  names: { elements: names.elements, classes: names.classes, stages: names.stages, works: names.works, scenes: names.scenes },
+  names: { elements: names.elements, classes: names.classes, stages: names.stages, works: names.works, scenes: names.scenes, regions: names.regions, planes: names.planes },
   tier: read("tier.json"),
   parties: read("parties.json"),
   charKibo: read("char_kibo.json"),

@@ -7,6 +7,9 @@
 | 확인할 것 | 어디서 | 고칠 파일 |
 |---|---|---|
 | 게임 데이터 (새 캐릭터·키보, 과제, 유적 시즌) | `node build/import-datamine.js` (X-Zero-L/AzurPromiliaData가 갱신됐을 때) | `build/src/game.json` |
+| 지도 위치·탐색 목표 | `node build/import-map.js` (게임 데이터가 갱신됐을 때, `import-datamine.js` 다음에) | `maps/data.json` |
+| 지도 그림 자체가 바뀜 (새 지역) | `node build/import-map.js --tiles` (python3 + Pillow 필요) | `maps/<지도>/` 타일 |
+| 지역 한국어 이름 | 공식 표기가 나오면 | `build/names_ko.json`의 `regions` |
 | 새 캐릭터 한국어 이름 | 넥슨 공지, 인벤 게시판 | `build/names_ko.json`의 `chars` |
 | 새 키보 한국어 이름 | 나무위키 키보 문서 (도감 순서) | `build/names_ko.json`의 `kibo_order` |
 | 픽업·이벤트 일정, 보상 | 공식 홈페이지 공지, 인벤 [소식] 글 | `build/events.json` |
