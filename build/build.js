@@ -10,6 +10,7 @@ const ROOT = path.join(HERE, "..");
 const noteAt = process.argv.indexOf("--note");
 const NOTE = noteAt > 0 ? process.argv[noteAt + 1] || "" : "";
 const read = (f) => JSON.parse(fs.readFileSync(path.join(HERE, f), "utf8"));
+if (process.argv.includes("--drive-only")) { copyToDrive(); process.exit(0); }
 
 const game = read("src/game.json");
 const names = read("names_ko.json");
@@ -52,3 +53,21 @@ page = page.replace("/*__DATA__*/null", () => json).replace("/*__VERSION__*/null
 fs.writeFileSync(path.join(ROOT, "index.html"), page);
 fs.writeFileSync(path.join(ROOT, "version.json"), JSON.stringify(version) + "\n");
 console.log(`index.html ${(page.length / 1024).toFixed(0)}KB, 버전 ${version.v}`);
+
+// Mac mini only: keep a copy of this folder in the user's Google Drive (account jeeu11200,
+// 내 드라이브/Private Files/아주르 프로밀리아 도우미), same as the NIKKE helper. The git repo itself stays
+// at ~/azur-promilia-helper (git inside a Drive folder is fragile, and unattended runs get stuck on
+// Drive access prompts). Left out: .git, the downloaded raw tables (build/src/raw), local settings.
+// Skipped quietly where that Drive folder doesn't exist. `node build/build.js --drive-only` copies without building.
+function copyToDrive() {
+  const DRIVE = path.join(require("os").homedir(), "Library/CloudStorage/GoogleDrive-jeeu11200@gmail.com/내 드라이브/Private Files");
+  if (!fs.existsSync(DRIVE)) return;
+  try {
+    const dir = path.join(DRIVE, "아주르 프로밀리아 도우미");
+    const skip = new Set([".git", ".claude", "out", path.join("build", "src", "raw")]);
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.cpSync(ROOT, dir, { recursive: true, filter: (src) => !skip.has(path.relative(ROOT, src)) && path.basename(src) !== ".DS_Store" });
+    console.log("드라이브 사본: 갱신함");
+  } catch (e) { console.log("드라이브 사본: 실패 " + e.message); }
+}
+copyToDrive();
