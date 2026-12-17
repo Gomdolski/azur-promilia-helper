@@ -289,6 +289,8 @@ const stars = (n) => `<span class="stars" aria-label="${n}성">${"★".repeat(n)
 const clsName = (c) => N.classes[String(c)] || "";
 const kiboName = (k) => k.ko || k.ja;
 function avatar(c) { return `<span class="avatar el" data-e="${c.el}" aria-hidden="true">${esc((c.ko || "?").slice(0, 1))}</span>`; }
+// 게임 데이터에 아직 없는 새 캐릭터 (이름만, 지금은 어둠 속성 치요)
+const nameChip = (n) => `<span class="member"><span class="avatar el" data-e="9">${esc(n.slice(0, 1))}</span>${esc(n)}</span>`;
 function charChip(id, opts = {}) {
   const c = CH.get(id); if (!c) return "";
   const miss = opts.owned && OWNED.size && !OWNED.has(id);
@@ -752,6 +754,7 @@ RENDER.tier = () => {
       <div class="tiercell">${r.chars.map((x) => { const c = CH.get(x.id); return `<button type="button" class="tiercard" data-char="${c.id}">${avatar(c)}<div><b>${esc(c.ko)}</b> ${stars(c.star)} ${elChip(c.el)} <span class="chip">${esc(clsName(c.cls))}</span><p>${esc(x.note)}</p></div></button>`; }).join("")}</div></div>`).join("")}
     </div>
     ${T.upcoming && T.upcoming.length ? `<div class="panel"><h3>곧 나오는 캐릭터</h3>${T.upcoming.map((u) => `<p style="margin:4px 0"><b>${esc(u.ko)}</b> — ${esc(u.note)}</p>`).join("")}</div>` : ""}
+    ${T.pending && T.pending.length ? `<div class="panel"><h3>새로 나온 캐릭터 <span class="small muted">도감 준비 중</span></h3>${T.pending.map((u) => `<p style="margin:4px 0"><span class="rank" data-r="${esc(u.rank)}">${esc(u.rank)}</span> <b>${esc(u.ko)}</b> — ${esc(u.note)}</p>`).join("")}</div>` : ""}
     <p class="src">${esc(T.at)} 기준 · 참고: ${srcLinks([T.source])} (일본 서버 공략, 한 줄 평은 이 사이트에서 정리)</p>`;
 };
 
@@ -766,8 +769,8 @@ RENDER.party = () => {
       <div class="tablewrap"><table class="list" style="margin-top:4px"><tbody>${P.markers.map((m) => `<tr><td style="width:70px">${elChip(m.el)}</td><td><div class="members">${m.ids.map((id) => charChip(id, { owned: true })).join("")}</div></td></tr>`).join("")}</tbody></table></div></div></div>
     <div class="grid2">${teams.map((t) => { const have = score(t); const n = t.members.length; return `
       <div class="panel team">
-        <div class="row"><h3 style="flex:1">${esc(t.name)}</h3>${(t.tag || []).map((x) => `<span class="tag">${esc(x)}</span>`).join("")}${OWNED.size ? `<span class="tag ${have === n ? "good" : have >= n - 1 ? "warn" : "bad"}">${have === n ? "다 있음" : `${n - have}명 부족`}</span>` : ""}</div>
-        <div class="members">${t.members.map((m) => charChip(m, { owned: true })).join("")}</div>
+        <div class="row"><h3 style="flex:1">${esc(t.name)}</h3>${(t.tag || []).map((x) => `<span class="tag">${esc(x)}</span>`).join("")}${OWNED.size ? `<span class="tag ${have === n ? "good" : have >= n - 1 ? "warn" : "bad"}">${t.names ? `${esc(t.names.join("·"))} 빼고 ` : ""}${have === n ? "다 있음" : `${n - have}명 부족`}</span>` : ""}</div>
+        <div class="members">${(t.names || []).map(nameChip).join("")}${t.members.map((m) => charChip(m, { owned: true })).join("")}</div>
         <p class="small" style="margin:0">${esc(t.why)}</p>
         ${t.swap ? `<div class="small"><span class="muted">바꿔 넣기</span><ul style="margin:4px 0 0;padding-left:18px">${t.swap.map((s) => `<li>${charChip(s.id, { owned: true })} ${esc(s.why)}</li>`).join("")}</ul></div>` : ""}
       </div>`; }).join("")}</div>
@@ -816,7 +819,7 @@ document.addEventListener("change", (e) => {
 
 function bannerCard(b, now) {
   const s = evStatus(b, now);
-  const picks = [...(b.pick5 || []).map((id) => charChip(id)), ...(b.pick5name || []).map((n) => `<span class="member"><span class="avatar el" data-e="9">${esc(n.slice(0, 1))}</span>${esc(n)}</span>`)];
+  const picks = [...(b.pick5 || []).map((id) => charChip(id)), ...(b.pick5name || []).map(nameChip)];
   const p4 = (b.pick4 || []).map((id) => charChip(id)).join("");
   return `<div class="ev${s.k === "ended" ? " ended" : ""}">
     <div><b>${esc(b.name)}</b> <span class="tag ${s.k === "live" ? "good" : s.k === "soon" ? "" : "bad"}">${s.label}</span> <span class="small muted">${esc(b.kind)}</span></div>
