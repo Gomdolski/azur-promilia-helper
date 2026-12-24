@@ -362,7 +362,9 @@ function toggleOwn(id) {
 const ownBtn = (id) => `<button type="button" class="ownbtn" data-own="${id}" aria-pressed="${OWNED.has(id)}" title="보유 표시" aria-label="보유 표시">✓</button>`;
 
 function obtainNote(c) {
+  if (c.id === "104001") return "한정 운명 관측 ‘월하가인’ (1/5 04:59까지)";
   if (c.id === "101010") return "한정 운명 관측 ‘꽃의 언약’ (12/17 04:59까지)";
+  if (c.id === "199003" || c.id === "108005") return "‘월하가인’ 4성 픽업 (1/5 04:59까지)";
   if (c.id === "101008") return "이벤트 ‘꼬마 협객 성장기’ 과제 35개 완료 (무료)";
   if (c.id === "112002") return "사전등록 달성 보상 (무료) · ‘꽃의 언약’ 4성 픽업";
   if (c.id === "199008") return "‘꽃의 언약’ 4성 픽업";
