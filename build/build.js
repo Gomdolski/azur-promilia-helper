@@ -54,15 +54,24 @@ fs.writeFileSync(path.join(ROOT, "index.html"), page);
 fs.writeFileSync(path.join(ROOT, "version.json"), JSON.stringify(version) + "\n");
 console.log(`index.html ${(page.length / 1024).toFixed(0)}KB, 버전 ${version.v}`);
 
-// Mac mini only: keep a copy of this folder in the user's Google Drive (account jeeu11200,
-// 내 드라이브/Private Files/아주르 프로밀리아 도우미), same as the NIKKE helper. The git repo itself stays
+// Mac mini only: keep a copy of this folder in the user's Google Drive
+// (내 드라이브/Private Files/아주르 프로밀리아 도우미), same as the NIKKE helper. The git repo itself stays
 // at ~/azur-promilia-helper (git inside a Drive folder is fragile, and unattended runs get stuck on
 // Drive access prompts). Left out: .git, the downloaded raw tables (build/src/raw), local settings.
 // Skipped quietly where that Drive folder doesn't exist. `node build/build.js --drive-only` copies without building.
+// The account's folder name contains the user's address and this repo is public, so look the folder up
+// instead of writing it here. With several accounts, the one that already has the copy wins.
+function findDrive(name) {
+  const cloud = path.join(require("os").homedir(), "Library/CloudStorage");
+  if (!fs.existsSync(cloud)) return null;
+  const found = fs.readdirSync(cloud).filter((n) => n.startsWith("GoogleDrive-"))
+    .map((n) => path.join(cloud, n, "내 드라이브/Private Files")).filter((p) => fs.existsSync(p));
+  return found.find((p) => fs.existsSync(path.join(p, name))) || found[0] || null;
+}
 function copyToDrive() {
-  const DRIVE = path.join(require("os").homedir(), "Library/CloudStorage/GoogleDrive-jeeu11200@gmail.com/내 드라이브/Private Files");
-  if (!fs.existsSync(DRIVE)) return;
   try {
+    const DRIVE = findDrive("아주르 프로밀리아 도우미");
+    if (!DRIVE) return;
     const dir = path.join(DRIVE, "아주르 프로밀리아 도우미");
     const skip = new Set([".git", ".claude", "out", path.join("build", "src", "raw")]);
     fs.rmSync(dir, { recursive: true, force: true });
